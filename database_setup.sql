@@ -1,8 +1,8 @@
 -- Create the database.
-create database if not exists csx370_sleigh_platform;
+create database if not exists mysql-server-x370;
 
 -- Use the created database.
-use csx370_sleigh_platform;
+use mysql-server-x370;
 
 -- Create the user table.
 create table if not exists user (
@@ -29,14 +29,35 @@ create table if not exists group (
     constraint group_name_min_length check (char_length(trim(groupName)) >= 2)
 );
 
-create table if not exists member (
-    memberId int auto_increment,
+create table if not exists userGroup (
     userId int not null,
     groupId int not null,
-    primary key (memberId),
-    unique (userId, groupId),
+    primary key (userId, groupId),
     foreign key (userId) references user(userId) on delete cascade,
     foreign key (groupId) references group(groupId) on delete cascade
+);
+
+create table if not exists exclude (
+    excludeId int auto_increment,
+    groupId int not null,
+    user1 int not null,
+    user2 int not null,
+    note varchar(255),
+    primary key (excludeId),
+    foreign key (groupId) references group(groupId) on delete cascade,
+    foreign key (user1) references user(userId) on delete cascade,
+    foreign key (user2) references user(userId) on delete cascade
+);
+
+create table if not exists pair (
+    pairId int auto_increment,
+    groupId int not null,
+    giver int not null,
+    receiver int not null,
+    primary key (pairId),
+    foreign key (groupId) references group(groupId) on delete cascade,
+    foreign key (giver) references user(userId) on delete cascade,
+    foreign key (receiver) references user(userId) on delete cascade
 );
 
 create table if not exists wishlist (
@@ -46,6 +67,14 @@ create table if not exists wishlist (
     title varchar(30) not null,
     primary key (wishlistId),
     foreign key (userId) references user(userId) on delete cascade,
+    foreign key (groupId) references group(groupId) on delete cascade
+);
+
+create table if not exists wishlistGroup (
+    wishlistId int not null,
+    groupId int not null,
+    primary key (wishlistId, groupId),
+    foreign key (wishlistId) references wishlist(wishlistId) on delete cascade,
     foreign key (groupId) references group(groupId) on delete cascade
 );
 
@@ -65,6 +94,7 @@ create table if not exists product (
     stars decimal(2, 1) not null,
     price decimal(6, 2) not null,
     categoryId int not null,
+    bestSeller boolean default false,
     primary key (productId),
     foreign key (categoryId) references category(categoryId) on delete cascade,
     constraint product_name_min_length check (char_length(trim(name)) >= 2),
@@ -76,6 +106,9 @@ create table if not exists item (
     itemId int auto_increment,
     wishlistId int not null,
     productId int not null,
+    gifterId int, -- gifterId can be null if no one has claimed the item yet
+    priority int default 0,
+    note varchar(255),
     primary key (itemId),
     foreign key (wishlistId) references wishlist(wishlistId) on delete cascade,
     foreign key (productId) references product(productId) on delete cascade
