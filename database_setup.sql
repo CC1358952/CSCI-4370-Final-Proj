@@ -25,7 +25,7 @@ create table if not exists group (
     g_code varchar(9) not null,
     exchange_date date not null,
     primary key (g_id),
-    unique (g_name),
+    unique (g_code),
     constraint g_name_min_length check (char_length(trim(g_name)) >= 2)
 );
 
