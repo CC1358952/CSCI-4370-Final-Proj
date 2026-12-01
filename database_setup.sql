@@ -43,6 +43,7 @@ create table if not exists exclude (
     user_a int not null,
     user_b int not null,
     note varchar(255),
+    unique(g_id, user_a, user_b),
     primary key (e_id),
     foreign key (g_id) references group(g_id) on delete cascade,
     foreign key (user_a) references user(u_id) on delete cascade,
@@ -64,17 +65,9 @@ create table if not exists wishlist (
     w_id int auto_increment,
     w_name varchar(30) not null,
     wisher int not null,
-    g_id int, -- wishlist can be created before group is created, so groupId can be null
+    g_id int, -- if null, wishlist has not been shared with a group yet.
     primary key (w_id),
     foreign key (wisher) references user(u_id) on delete cascade,
-    foreign key (g_id) references group(g_id) on delete cascade
-);
-
-create table if not exists wishlist_group (
-    w_id int not null,
-    g_id int, -- if null, the wishlist has not been assigned to a group yet
-    primary key (w_id, g_id),
-    foreign key (w_id) references wishlist(w_id) on delete cascade,
     foreign key (g_id) references group(g_id) on delete cascade
 );
 
