@@ -73,7 +73,7 @@ create table if not exists wishlist (
 
 create table if not exists category (
     c_id int auto_increment,
-    c_name varchar(60) not null,
+    c_name varchar(255) not null,
     primary key (c_id),
     unique (c_name)
 );
@@ -117,7 +117,7 @@ load data infile '/var/lib/mysql-files/amazon_categories.csv'
 into table category
 fields terminated by ','
 optionally enclosed by '"'
-lines terminated by '\n'
+lines terminated by '\r\n'
 ignore 1 rows
 (c_id, c_name);
 
@@ -126,7 +126,7 @@ load data infile '/var/lib/mysql-files/amazon_products_cleaned.csv'
 into table product
 fields terminated by ','
 optionally enclosed by '"'
-lines terminated by '\n'
+lines terminated by '\r\n'
 ignore 1 rows
 (p_id, p_name, img_url, p_url, stars, @reviews, price, @listPrice, c_id, bestseller, @boughtInLastMonth);
 
