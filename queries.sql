@@ -45,7 +45,7 @@ WHERE i.w_id = ?
 ORDER BY i.i_id;
 
 -- Budget and total price
-SELECT receiver.u_id, receiver.u_name, SUM(p.price) AS total_price, COUNT (*) AS item_count, giver.budget AS budget
+SELECT receiver.u_id, receiver.u_name, SUM(p.price) AS total_price, COUNT(*) AS item_count, giver.budget AS budget
 FROM gift g JOIN item i ON g.i_id = i.i_id
 JOIN product p ON i.p_id = p.p_id
 JOIN wishlist w ON i.w_id = w.w_id
@@ -58,7 +58,7 @@ ORDER BY total_price DESC;
 -- User Group
 SELECT u.u_id, u.u_name, SUM(p.price) AS total_value, COUNT(i.i_id)-COUNT(g.i_id) AS unclaimed_items
 FROM user_group ug JOIN user u ON ug.u_id = u.u_id
-JOIN wishlist on w.wisher = u.u_id AND w.g_id = ug.g_id
+JOIN wishlist w on w.wisher = u.u_id AND w.g_id = ug.g_id
 JOIN item i ON i.w_id = w.w_id
 JOIN product p ON i.p_id = p.p_id
 LEFT JOIN gift g on g.i_id = i.i_id
