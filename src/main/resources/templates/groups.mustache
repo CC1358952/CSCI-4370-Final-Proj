@@ -1,0 +1,62 @@
+{{> partials/header}}
+<div class="page-head">
+    <div>
+        <h1>Your groups</h1>
+        <p class="lede">Each group shares wish lists, claims and its own Secret Santa.</p>
+    </div>
+</div>
+
+<div class="layout-aside">
+    <section aria-label="Groups" class="group-list">
+        {{#groups}}
+        <article class="panel group-card">
+            <div class="group-card-main">
+                <h2><a href="/groups/{{g_id}}">{{g_name}}</a></h2>
+                <p class="muted">Exchange on {{date}}, {{when}}</p>
+                <div class="avatars" aria-label="{{member_count}} members">
+                    {{#avatars}}<span class="avatar" style="--c:{{color}}" title="{{name}}">{{initials}}</span>{{/avatars}}
+                    {{#moreCount}}<span class="avatar avatar-more">+{{moreCount}}</span>{{/moreCount}}
+                </div>
+            </div>
+            <div class="group-card-side">
+                {{#drawn}}<span class="chip chip-gold">Names drawn</span>{{/drawn}}
+                {{^drawn}}<span class="chip">Draw not done yet</span>{{/drawn}}
+                <div class="btn-row">
+                    <a class="btn btn-quiet btn-small" href="/groups/{{g_id}}">Dashboard</a>
+                    <a class="btn btn-quiet btn-small" href="/groups/{{g_id}}/santa">Secret Santa</a>
+                </div>
+            </div>
+        </article>
+        {{/groups}}
+        {{#noGroups}}
+        <div class="panel">
+            <h2 class="panel-title">No groups yet</h2>
+            <p class="muted">Start a group for your family or friends, or join one with an invite code.</p>
+        </div>
+        {{/noGroups}}
+    </section>
+
+    <aside class="stack">
+        <form class="panel stack" action="/groups" method="post">
+            <h2 class="panel-title">Start a group</h2>
+            <div class="field">
+                <label for="g-name">Group name</label>
+                <input id="g-name" name="name" placeholder="Park Family Christmas" minlength="2" maxlength="30" required>
+            </div>
+            <div class="field">
+                <label for="g-date">Exchange date</label>
+                <input id="g-date" name="exchangeDate" type="date" required>
+            </div>
+            <button class="btn" type="submit">Create group</button>
+        </form>
+        <form class="panel stack" action="/groups/join" method="post">
+            <h2 class="panel-title">Join with a code</h2>
+            <div class="field">
+                <label for="code">Invite code</label>
+                <input id="code" name="inviteCode" placeholder="FAM26X001" maxlength="9" autocomplete="off" required>
+            </div>
+            <button class="btn btn-quiet" type="submit">Join group</button>
+        </form>
+    </aside>
+</div>
+{{> partials/footer}}

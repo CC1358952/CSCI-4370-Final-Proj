@@ -1,0 +1,92 @@
+{{> partials/header}}
+{{#group}}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/groups">Groups</a> <span aria-hidden="true">/</span> {{g_name}}</nav>
+<div class="page-head">
+    <div>
+        <h1>{{g_name}}</h1>
+        <p class="lede">Exchange on {{date}}, {{when}}.</p>
+    </div>
+    <div class="btn-row">
+        <span class="invite">Invite code <code>{{g_code}}</code></span>
+        <a class="btn" href="/groups/{{g_id}}/santa">Secret Santa</a>
+    </div>
+</div>
+{{/group}}
+
+<dl class="facts panel">
+    <div class="fact"><dt>members</dt><dd>{{memberCount}}</dd></div>
+    <div class="fact"><dt>items wished for</dt><dd>{{itemCount}}</dd></div>
+    <div class="fact"><dt>of others&#39; items claimed</dt><dd>{{claimedPct}}%</dd></div>
+    <div class="fact"><dt>average list value</dt><dd>{{avgValue}}</dd></div>
+</dl>
+
+<div class="layout-split">
+    <section class="panel" aria-labelledby="members-h">
+        <h2 class="panel-title" id="members-h">Members and their lists</h2>
+        <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th scope="col">Member</th><th scope="col" class="num">Items</th><th scope="col" class="num">Unclaimed</th><th scope="col" class="num">List value</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                {{#members}}
+                <tr>
+                    <th scope="row"><span class="who"><span class="avatar avatar-sm" style="--c:{{color}}" aria-hidden="true">{{initials}}</span>{{name}}</span>{{#isMe}} <span class="muted">(you)</span>{{/isMe}}</th>
+                    <td class="num">{{item_count}}</td>
+                    <td class="num">
+                        {{#isMe}}<span class="muted" title="Claims on your own list are hidden from you">Hidden</span>{{/isMe}}
+                        {{#allClaimed}}<span class="ok">All claimed</span>{{/allClaimed}}
+                        {{#openCount}}{{openCount}}{{/openCount}}
+                    </td>
+                    <td class="num">{{listValue}}</td>
+                    <td class="num">
+                        {{#hasList}}
+                            {{#isMe}}<a href="/lists?id={{w_id}}">Edit</a>{{/isMe}}
+                            {{^isMe}}<a href="/lists/{{w_id}}/view">View list</a>{{/isMe}}
+                        {{/hasList}}
+                        {{^hasList}}<span class="muted small">No list shared</span>{{/hasList}}
+                    </td>
+                </tr>
+                {{/members}}
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <div class="stack">
+        <section class="panel" aria-labelledby="cat-h">
+            <h2 class="panel-title" id="cat-h">Most wished-for categories</h2>
+            <ul class="bars">
+                {{#categories}}
+                <li>
+                    <span class="bars-label">{{c_name}}</span>
+                    <span class="bars-track"><span class="bars-fill" style="width:{{pct}}%"></span></span>
+                    <span class="bars-count">{{n}}</span>
+                </li>
+                {{/categories}}
+                {{^categories}}<li class="muted">No items on shared lists yet.</li>{{/categories}}
+            </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="wait-h">
+            <h2 class="panel-title" id="wait-h">Still has unclaimed gifts</h2>
+            <ul class="plain-list">
+                {{#waiting}}
+                <li>
+                    <span class="who"><span class="avatar avatar-sm" style="--c:{{color}}" aria-hidden="true">{{initials}}</span>{{name}}</span>
+                    <a href="/lists/{{w_id}}/view">{{openCount}} open</a>
+                </li>
+                {{/waiting}}
+                {{^waiting}}<li class="muted">Everything on everyone's list is claimed.</li>{{/waiting}}
+            </ul>
+        </section>
+    </div>
+</div>
+
+{{#group}}
+<form class="leave" action="/groups/{{g_id}}/leave" method="post" data-confirm="Leave {{g_name}}? Your claims in this group will be released.">
+    <button class="btn btn-danger-quiet btn-small" type="submit">Leave this group</button>
+    <span class="muted">Your claims in this group will be released.</span>
+</form>
+{{/group}}
+{{> partials/footer}}

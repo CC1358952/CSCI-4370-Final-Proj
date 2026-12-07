@@ -850,3 +850,13 @@ a.who:hover { color: var(--cranberry); }
 .resend-box { background: var(--paper); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .btn-quiet:disabled:hover { background: var(--paper); border-color: var(--line); }
+
+/* server-rendered pages */
+.toast-error { background: var(--cranberry); }
+p.product-add { margin: 0; }
+.items-title a { color: inherit; text-decoration: none; }
+.items-title a:hover, .tag-title a:hover { color: var(--cranberry); text-decoration: underline; }
+.tag-title a { color: inherit; text-decoration: none; }
+.thumb-sm.thumb-img { padding: 2px; }
+.list-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.reveal-body .avatar-xl + .reveal-name { margin-bottom: 4px; }

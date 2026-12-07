@@ -1,0 +1,72 @@
+{{> partials/header}}
+<div class="page-head">
+    <div>
+        <h1>Browse gifts</h1>
+        <p class="lede">{{catalogSize}} products from the Amazon catalog. Add anything to one of your lists.</p>
+    </div>
+    <a class="btn btn-quiet" href="/finder">Describe it instead</a>
+</div>
+
+<div class="layout-filters">
+    <form class="panel filters stack" id="filters" method="get" action="/products" aria-label="Filter products">
+        <div class="field">
+            <label for="q">Search</label>
+            <input id="q" name="q" type="search" value="{{q}}" placeholder="Headphones, mug, board game">
+        </div>
+        <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+                <option value="">All categories</option>
+                {{#categories}}<option value="{{c_id}}" {{#selected}}selected{{/selected}}>{{c_name}}</option>{{/categories}}
+            </select>
+        </div>
+        <fieldset class="field">
+            <legend>Price</legend>
+            <div class="field-row">
+                <label class="sr-only" for="min">Minimum price</label>
+                <input id="min" name="min" type="number" min="0" step="1" inputmode="decimal" value="{{min}}" placeholder="$ min">
+                <label class="sr-only" for="max">Maximum price</label>
+                <input id="max" name="max" type="number" min="0" step="1" inputmode="decimal" value="{{max}}" placeholder="$ max">
+            </div>
+        </fieldset>
+        <fieldset class="field">
+            <legend>Rating</legend>
+            <label class="check"><input type="radio" name="rating" value="" {{#ratingAny}}checked{{/ratingAny}}> Any rating</label>
+            <label class="check"><input type="radio" name="rating" value="4.5" {{#rating45}}checked{{/rating45}}> 4.5 and up</label>
+            <label class="check"><input type="radio" name="rating" value="4" {{#rating4}}checked{{/rating4}}> 4.0 and up</label>
+            <label class="check"><input type="radio" name="rating" value="3" {{#rating3}}checked{{/rating3}}> 3.0 and up</label>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="bestseller" value="true" {{#bestseller}}checked{{/bestseller}}> Bestsellers only</label>
+        <div class="btn-row">
+            <button class="btn" type="submit">Apply filters</button>
+            <a class="btn btn-link" href="/products">Clear</a>
+        </div>
+    </form>
+
+    <section aria-labelledby="results-h">
+        <div class="results-bar">
+            <h2 id="results-h" class="results-count">{{total}} results <span class="muted small">showing {{from}} to {{to}}</span></h2>
+            <div class="sort">
+                <label for="sort">Sort by</label>
+                <select id="sort" name="sort" form="filters" data-autosubmit>
+                    <option value="rating" {{#sortrating}}selected{{/sortrating}}>Highest rated</option>
+                    <option value="price-asc" {{#sortpriceasc}}selected{{/sortpriceasc}}>Price: low to high</option>
+                    <option value="price-desc" {{#sortpricedesc}}selected{{/sortpricedesc}}>Price: high to low</option>
+                    <option value="bestseller" {{#sortbestseller}}selected{{/sortbestseller}}>Bestsellers first</option>
+                </select>
+            </div>
+        </div>
+        {{#noResults}}<div class="panel"><p class="muted">Nothing matches those filters. Try a broader search.</p></div>{{/noResults}}
+        <div class="product-grid">
+            {{#products}}{{> partials/product-card}}{{/products}}
+        </div>
+        <nav class="pager" aria-label="Pages">
+            <span class="muted">Page {{page}} of {{pages}}</span>
+            {{#prevUrl}}<a class="btn btn-quiet btn-small" href="{{prevUrl}}" rel="prev">Previous</a>{{/prevUrl}}
+            {{^prevUrl}}<span class="btn btn-quiet btn-small" aria-disabled="true">Previous</span>{{/prevUrl}}
+            {{#nextUrl}}<a class="btn btn-quiet btn-small" href="{{nextUrl}}" rel="next">Next</a>{{/nextUrl}}
+            {{^nextUrl}}<span class="btn btn-quiet btn-small" aria-disabled="true">Next</span>{{/nextUrl}}
+        </nav>
+    </section>
+</div>
+{{> partials/footer}}

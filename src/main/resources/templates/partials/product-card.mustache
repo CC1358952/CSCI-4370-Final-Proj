@@ -1,0 +1,27 @@
+<article class="product">
+    <img class="thumb thumb-img" src="{{img_url}}" alt="" loading="lazy">
+    <div class="product-body">
+        <p class="product-cat">{{c_name}}</p>
+        <h3 class="product-title"><a href="{{p_url}}" target="_blank" rel="noopener">{{p_name}}<span class="sr-only"> (opens in a new tab)</span></a></h3>
+        <p class="product-rating">
+            <span class="stars" style="--pct:{{starsPct}}%" role="img" aria-label="{{stars}} out of 5 stars"></span>
+            <span>{{stars}}</span>
+        </p>
+        <p class="product-price">
+            <strong>{{priceText}}</strong>
+            {{#isBestseller}}<span class="chip chip-gold">Bestseller</span>{{/isBestseller}}
+        </p>
+    </div>
+    {{#hasLists}}
+    <form class="product-add" action="/lists/items" method="post">
+        <input type="hidden" name="productId" value="{{p_id}}">
+        <input type="hidden" name="returnTo" value="{{returnTo}}">
+        <label class="sr-only" for="list-{{p_id}}">Wish list</label>
+        <select id="list-{{p_id}}" name="listId">
+            {{#myLists}}<option value="{{w_id}}">{{w_name}}</option>{{/myLists}}
+        </select>
+        <button class="btn btn-small" type="submit">Add to list</button>
+    </form>
+    {{/hasLists}}
+    {{^hasLists}}<p class="small muted product-add"><a href="/lists">Create a list</a> to save gifts.</p>{{/hasLists}}
+</article>

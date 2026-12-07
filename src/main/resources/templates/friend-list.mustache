@@ -1,0 +1,95 @@
+{{> partials/header}}
+{{#list}}
+<nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/groups">Groups</a> <span aria-hidden="true">/</span>
+    {{#g_id}}<a href="/groups/{{g_id}}">{{g_name}}</a> <span aria-hidden="true">/</span>{{/g_id}}
+    {{firstName}}'s list
+</nav>
+
+<div class="page-head">
+    <div class="who-head">
+        <span class="avatar avatar-lg" style="--c:{{color}}" aria-hidden="true">{{initials}}</span>
+        <div>
+            <h1>{{firstName}}'s {{w_name}}</h1>
+            {{#previewing}}<p class="lede">This is what {{firstName}} sees. Claims stay hidden.</p>{{/previewing}}
+            {{^previewing}}<p class="lede">Claims are hidden from {{firstName}}. Everyone else in {{g_name}} can see them.</p>{{/previewing}}
+        </div>
+    </div>
+    <div class="btn-row">
+        {{^isOwner}}
+            {{^previewing}}<a class="btn btn-quiet" href="/lists/{{w_id}}/view?preview">Preview as {{firstName}}</a>{{/previewing}}
+            {{#previewing}}<a class="btn btn-quiet" href="/lists/{{w_id}}/view">Back to your view</a>{{/previewing}}
+        {{/isOwner}}
+        {{#isOwner}}<a class="btn btn-quiet" href="/lists?id={{w_id}}">Edit your list</a>{{/isOwner}}
+    </div>
+</div>
+
+{{#previewing}}<div class="banner" role="note">Preview mode. This is {{firstName}}'s view: no claim info, no claim buttons.</div>{{/previewing}}
+{{/list}}
+
+<div class="layout-aside">
+    <ul class="tags" aria-label="Items on this list">
+        {{#items}}
+        <li class="tag-wrap">
+            <article class="tag {{^previewing}}{{#taken}}tag-taken{{/taken}}{{#mine}}tag-yours{{/mine}}{{/previewing}}">
+                <div class="tag-body">
+                    <h2 class="tag-title"><a href="{{p_url}}" target="_blank" rel="noopener">{{p_name}}</a></h2>
+                    <p class="tag-meta"><strong>{{priceText}}</strong> <span class="muted">{{c_name}}</span></p>
+                    <p class="tag-meta">
+                        {{#must}}<span class="chip chip-red">Must-have</span>{{/must}}
+                        {{^must}}<span class="chip">Nice to have</span>{{/must}}
+                    </p>
+                    {{#note}}<p class="tag-note">“{{note}}”</p>{{/note}}
+                </div>
+                {{^previewing}}
+                <div class="tag-status">
+                    {{#open}}
+                    <form action="/claims" method="post">
+                        <input type="hidden" name="itemId" value="{{i_id}}">
+                        <input type="hidden" name="returnTo" value="/lists/{{list.w_id}}/view">
+                        <button class="btn btn-small" type="submit">I'm buying this</button>
+                    </form>
+                    {{/open}}
+                    {{#taken}}
+                    <p class="stamp">Claimed by {{giver_name}}</p>
+                    <p class="muted small">{{#isBought}}Already bought{{/isBought}}{{^isBought}}Not bought yet{{/isBought}}</p>
+                    {{/taken}}
+                    {{#mine}}
+                    <p class="stamp stamp-yours">You're getting this</p>
+                    <div class="btn-row">
+                        {{^isBought}}<form action="/claims/{{i_id}}/purchased" method="post"><input type="hidden" name="returnTo" value="/lists/{{list.w_id}}/view"><button class="btn btn-small" type="submit">Mark bought</button></form>{{/isBought}}
+                        {{#isBought}}<span class="ok small">Bought</span>{{/isBought}}
+                        <form action="/claims/{{i_id}}/delete" method="post"><input type="hidden" name="returnTo" value="/lists/{{list.w_id}}/view"><button class="btn btn-quiet btn-small" type="submit">Unclaim</button></form>
+                    </div>
+                    {{/mine}}
+                </div>
+                {{/previewing}}
+            </article>
+        </li>
+        {{/items}}
+        {{^items}}<li class="muted">Nothing on this list yet.</li>{{/items}}
+    </ul>
+
+    <aside class="stack">
+        {{^previewing}}
+        <section class="panel">
+            <h2 class="panel-title">This list so far</h2>
+            <dl class="mini-facts">
+                <div><dt>Items</dt><dd>{{itemCount}}</dd></div>
+                <div><dt>Claimed</dt><dd>{{claimedCount}}</dd></div>
+                <div><dt>Still open</dt><dd>{{openCount}}</dd></div>
+            </dl>
+            <p class="small">{{#mineCount}}You're covering {{mineCount}} of these ({{mineTotal}}).{{/mineCount}}{{^mineCount}}You haven't claimed anything here yet.{{/mineCount}} <a href="/budget">See your budget</a></p>
+        </section>
+        {{/previewing}}
+        {{#hasOthers}}
+        <section class="panel">
+            <h2 class="panel-title">Other lists in this group</h2>
+            <ul class="plain-list">
+                {{#others}}<li><a class="who" href="/lists/{{w_id}}/view"><span class="avatar avatar-sm" style="--c:{{color}}" aria-hidden="true">{{initials}}</span>{{name}}</a></li>{{/others}}
+            </ul>
+        </section>
+        {{/hasOthers}}
+    </aside>
+</div>
+{{> partials/footer}}

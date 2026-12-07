@@ -1,0 +1,105 @@
+{{> partials/header}}
+{{#group}}
+<nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/groups">Groups</a> <span aria-hidden="true">/</span>
+    <a href="/groups/{{g_id}}">{{g_name}}</a> <span aria-hidden="true">/</span>
+    Secret Santa
+</nav>
+<div class="page-head">
+    <div>
+        <h1>Secret Santa</h1>
+        <p class="lede">{{g_name}}. Gifts exchanged {{date}}.</p>
+    </div>
+</div>
+{{/group}}
+
+{{#drawn}}
+<div class="layout-aside">
+    <section class="reveal" data-reveal>
+        <p class="reveal-kicker">Your Secret Santa match</p>
+        <button class="reveal-cover" type="button" data-reveal-btn aria-expanded="false" aria-controls="reveal-body">
+            Tap to see who you drew
+        </button>
+        <div class="reveal-body" id="reveal-body" hidden>
+            {{#matches}}
+            <span class="avatar avatar-xl" style="--c:{{color}}" aria-hidden="true">{{initials}}</span>
+            <p class="reveal-name">{{name}}</p>
+            {{#w_id}}<a class="btn" href="/lists/{{w_id}}/view">Open {{firstName}}'s list</a>{{/w_id}}
+            {{^w_id}}<p class="small muted">{{firstName}} hasn't shared a list with this group yet.</p>{{/w_id}}
+            {{/matches}}
+            {{^matches}}<p>You weren't part of this draw. Ask the group to redo it.</p>{{/matches}}
+            <p>Keep it to yourself. Only you can see this.</p>
+        </div>
+    </section>
+    {{#group}}
+    <aside class="panel stack">
+        <h2 class="panel-title">Organizer</h2>
+        <p class="small">Names were drawn for all {{memberCount}} members. Each person can only see their own match.</p>
+        <form action="/groups/{{g_id}}/santa/reset" method="post" data-confirm="Clear everyone's match?">
+            <button class="btn btn-danger-quiet btn-small" type="submit">Redo the draw</button>
+        </form>
+        <p class="small muted">Redoing clears everyone's match and lets you edit exclusions.</p>
+    </aside>
+    {{/group}}
+</div>
+{{/drawn}}
+
+{{^drawn}}
+<div class="layout-split">
+    <section class="panel" aria-labelledby="who-h">
+        <h2 class="panel-title" id="who-h">Who can draw whom</h2>
+        <p class="small muted">Everyone draws someone in the group other than themselves and anyone they're excluded from.</p>
+        <ul class="eligible">
+            {{#members}}
+            <li>
+                <span class="who"><span class="avatar avatar-sm" style="--c:{{color}}" aria-hidden="true">{{initials}}</span>{{name}}</span>
+                <span class="eligible-count">{{optionCount}} {{optionWord}}</span>
+                <span class="small muted eligible-names">{{optionNames}}</span>
+            </li>
+            {{/members}}
+        </ul>
+    </section>
+
+    {{#group}}
+    <div class="stack">
+        <section class="panel stack" aria-labelledby="ex-h">
+            <h2 class="panel-title" id="ex-h">Exclusions</h2>
+            <ul class="plain-list">
+                {{#exclusions}}
+                <li>
+                    <span>{{a_name}} and {{b_name}} {{#note}}<span class="muted small">{{note}}</span>{{/note}}</span>
+                    <form action="/groups/{{g_id}}/santa/exclusions/{{e_id}}/delete" method="post">
+                        <button class="btn btn-link btn-small" type="submit">Remove<span class="sr-only"> exclusion for {{a_name}} and {{b_name}}</span></button>
+                    </form>
+                </li>
+                {{/exclusions}}
+                {{^exclusions}}<li class="muted small">No exclusions yet.</li>{{/exclusions}}
+            </ul>
+            <form class="stack" action="/groups/{{g_id}}/santa/exclusions" method="post">
+                <div class="field-row">
+                    <div class="field">
+                        <label for="ex-a">Person</label>
+                        <select id="ex-a" name="memberA" required><option value="" selected disabled>Choose</option>{{#members}}<option value="{{u_id}}">{{name}}</option>{{/members}}</select>
+                    </div>
+                    <div class="field">
+                        <label for="ex-b">Can't draw</label>
+                        <select id="ex-b" name="memberB" required><option value="" selected disabled>Choose</option>{{#members}}<option value="{{u_id}}">{{name}}</option>{{/members}}</select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="ex-reason">Reason (optional)</label>
+                    <input id="ex-reason" name="reason" maxlength="255" placeholder="Couple">
+                </div>
+                <button class="btn btn-quiet btn-small" type="submit">Add exclusion</button>
+            </form>
+        </section>
+
+        <form class="panel draw" action="/groups/{{g_id}}/santa/draw" method="post">
+            <p>Ready? Everyone gets one name, and nobody draws themselves or someone they're excluded from.</p>
+            <button class="btn btn-gold" type="submit">Draw names</button>
+        </form>
+    </div>
+    {{/group}}
+</div>
+{{/drawn}}
+{{> partials/footer}}

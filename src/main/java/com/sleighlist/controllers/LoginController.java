@@ -43,7 +43,8 @@ public class LoginController {
     public String webpage(@RequestParam(name = "error", required = false) String error) {
         // Log out if the user is already logged in.
         userService.unAuthenticate();
-        return error == null ? "redirect:/login.html" : "redirect:/login.html?error=" + error;
+        return error == null ? "redirect:/login.html"
+                : "redirect:/login.html?error=" + URLEncoder.encode(error, StandardCharsets.UTF_8);
     }
 
     /**

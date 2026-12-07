@@ -1,0 +1,111 @@
+Sleigh List
+CSCI 4370 term project
+
+Group name: Sleigh List
+
+Team members and contributions
+
+Aiden Mori-Lair
+  - Frontend design: every page layout, the CSS design system and client-side JavaScript.
+  - Connected the frontend to the backend: Mustache templates, the page controllers and
+    services for groups, lists, claims, budget, Secret Santa and the AI gift finder.
+  - Gift finder AI integration (Google Gemini, with a built-in keyword parser as fallback).
+
+Joshua Lumogdang
+  - [to be filled in by Joshua]
+
+Caleb Cort
+  - [to be filled in by Caleb]
+
+Landon Plumlee
+  - [to be filled in by Landon]
+
+Jase
+  - [to be filled in by Jase]
+
+
+What it does
+  Sleigh List runs holiday gift exchanges. Members join a group with an invite code,
+  share wish lists built from a 100,000-product Amazon catalog, and claim gifts from each
+  other's lists ("I'm buying this") without the list owner ever seeing who claimed what.
+  Each user tracks spending against a budget, groups run a Secret Santa draw that respects
+  exclusions, and an AI gift finder turns a plain-English description into a catalog search.
+
+Pages (all content comes from the database)
+  /groups                 Your groups, create a group, join with a code
+  /groups/{id}            Group dashboard: members, list stats, top categories
+  /lists                  My wish lists: create, share, edit priorities and notes
+  /lists/{id}/view        A member's list with claims (and "Preview as" the owner)
+  /products               Browse and filter 100k products, add to a list
+  /finder                 AI gift finder
+  /budget                 Claimed gifts per recipient against your budget
+  /groups/{id}/santa      Secret Santa exclusions, draw and private reveal
+  /login.html, /register.html
+
+
+Technologies
+  - Java 17 (built and tested with JDK 21)
+  - Spring Boot 3.4.4: spring-boot-starter-web, spring-boot-starter-jdbc,
+    spring-boot-starter-mustache (Mustache templates), spring-boot-starter-test
+  - Spring Security Crypto (BCryptPasswordEncoder), included in the Project 2 starter code
+  - Jackson (JSON for the Gemini API), bundled with spring-boot-starter-web
+  - MySQL 8.4 in Docker, MySQL Connector/J, plain JDBC with PreparedStatement
+  - Maven
+  - Google Gemini API (optional, called with Java's built-in java.net.http.HttpClient)
+  - HTML, CSS and vanilla JavaScript; Plus Jakarta Sans from Google Fonts
+  - Python and pandas (data/Data Preprocessing.ipynb) to prepare the product CSV
+  No third-party libraries beyond Spring Boot and the Project 2 starter dependencies.
+
+
+Database connection (JDBC)
+  Database name: csx370_sleigh_list
+  Username:      root
+  Password:      mysqlpass
+  URL:           jdbc:mysql://localhost:33306/csx370_sleigh_list
+  (set in src/main/resources/application.properties; DB_URL, DB_USERNAME and DB_PASSWORD
+  environment variables override them)
+
+
+Test accounts (from data.sql)
+  olivia.chen   / password
+  ethan.brooks  / password
+  maya.patel    / password
+  (all 40 demo users have the password "password")
+
+
+How to set up and run
+  1. Start MySQL 8.4 in Docker (the class instance on port 33306 works too):
+       docker run -d --name sleighlist-mysql -e MYSQL_ROOT_PASSWORD=mysqlpass \
+         -p 33306:3306 mysql:8.4
+
+  2. Copy the product CSVs to the folder MySQL can load files from:
+       docker cp data/amazon_categories.csv sleighlist-mysql:/var/lib/mysql-files/
+       docker cp data/amazon_products_cleaned.csv sleighlist-mysql:/var/lib/mysql-files/
+
+  3. Create the schema, then load the data:
+       docker exec -i sleighlist-mysql mysql -uroot -pmysqlpass < ddl.sql
+       docker exec -i sleighlist-mysql mysql -uroot -pmysqlpass < data.sql
+
+  4. Optional: enable Gemini for the gift finder.
+       cp .env.example .env     then set GEMINI_API_KEY in .env
+     Without a key the finder still works using its built-in keyword parser.
+
+  5. Build and run (from the project root):
+       mvn clean package
+       java -jar target/sleighlist-1.0-SNAPSHOT.jar
+     or: mvn spring-boot:run
+
+  6. Open http://localhost:8081 and log in with a test account.
+
+
+Files
+  prelim.pdf                  Initial project report
+  db_design.pdf               ER model, relations, functional dependencies, normalization
+  ddl.sql                     Schema, constraints and indexes
+  data.sql                    Demo data (loads the CSVs, then INSERTs)
+  queries.sql                 Every query the app runs, with purpose and URL
+  perf.txt                    Indexes with before/after timings
+  security.txt                Password storage
+  datasource.txt              Where the data came from
+  data/                       Product CSVs and the preprocessing notebook
+  src/                        Spring Boot application

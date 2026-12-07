@@ -1,7 +1,5 @@
-// Sleigh List frontend shell.
-// No backend yet: forms either move to the next page (data-go) or show a toast
-// saying what they will do once connected (data-shell). Each form's
-// data-endpoint names the request the backend will need to handle.
+// Sleigh List client-side behavior. Pages are rendered by Spring Boot;
+// this file only adds small touches on top of plain HTML forms.
 (function () {
     function toast(message) {
         var old = document.querySelector('.toast');
@@ -43,10 +41,38 @@
         });
     });
 
-    // Query-string notices, e.g. login.html?reset or login.html?error
+    // Query-string notices, e.g. login.html?error=...
     var params = new URLSearchParams(window.location.search);
     document.querySelectorAll('[data-query-notice]').forEach(function (el) {
         if (params.has(el.dataset.queryNotice)) el.hidden = false;
+    });
+    // Elements that show the text of a query parameter, e.g. the server's error message.
+    document.querySelectorAll('[data-query-text]').forEach(function (el) {
+        var value = params.get(el.dataset.queryText);
+        if (value) {
+            el.textContent = value;
+            el.hidden = false;
+        }
+    });
+
+    // Server flash messages fade out on their own.
+    document.querySelectorAll('[data-flash]').forEach(function (el) {
+        setTimeout(function () { el.classList.add('is-hiding'); }, 3500);
+        setTimeout(function () { el.remove(); }, 4000);
+    });
+
+    // Forms that ask before doing something destructive.
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (!window.confirm(form.dataset.confirm)) e.preventDefault();
+        });
+    });
+
+    // Register: block submit when the two passwords differ.
+    document.querySelectorAll('form[data-match-passwords]:not([data-go]):not([data-shell])').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (!passwordsMatch(form)) e.preventDefault();
+        });
     });
 
     // check-email.html: show the address and handle "Resend email" with a cooldown.

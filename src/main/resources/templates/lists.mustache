@@ -1,0 +1,116 @@
+{{> partials/header}}
+<div class="page-head">
+    <div>
+        <h1>My wish lists</h1>
+        <p class="lede">You won't see what's been claimed on your own lists. That's how the surprise survives.</p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn-quiet" href="/finder">Ask the gift finder</a>
+        <a class="btn" href="/products">Browse gifts</a>
+    </div>
+</div>
+
+<div class="layout-lists">
+    <aside class="stack">
+        <nav class="panel list-nav" aria-label="Your lists">
+            <ul>
+                {{#lists}}
+                <li>
+                    <a href="/lists?id={{w_id}}" {{#current}}aria-current="page"{{/current}}>
+                        <span class="list-nav-name">{{w_name}}</span>
+                        <span class="muted small">{{item_count}} items, {{sharedWith}}</span>
+                    </a>
+                </li>
+                {{/lists}}
+                {{^lists}}<li class="muted small">No lists yet. Create one below.</li>{{/lists}}
+            </ul>
+        </nav>
+        <form class="panel stack" method="get" action="/finder">
+            <h2 class="panel-title">Add by describing it</h2>
+            <div class="field">
+                <label for="nl-q">What do you want?</label>
+                <textarea id="nl-q" name="q" rows="2" placeholder="A cozy blanket under $40" required></textarea>
+            </div>
+            <button class="btn btn-quiet" type="submit">Find matches</button>
+        </form>
+        <form class="panel stack" action="/lists" method="post">
+            <h2 class="panel-title">New list</h2>
+            <div class="field">
+                <label for="l-name">Name</label>
+                <input id="l-name" name="name" placeholder="Christmas 2026" maxlength="30" required>
+            </div>
+            <div class="field">
+                <label for="l-group">Share with</label>
+                <select id="l-group" name="groupId">
+                    <option value="">Keep private for now</option>
+                    {{#groups}}<option value="{{g_id}}">{{g_name}}</option>{{/groups}}
+                </select>
+            </div>
+            <button class="btn btn-quiet" type="submit">Create list</button>
+        </form>
+    </aside>
+
+    {{#list}}
+    <section class="panel" aria-labelledby="list-h">
+        <header class="list-head">
+            <div>
+                <h2 id="list-h">{{w_name}}</h2>
+                <p class="muted">{{#g_name}}Shared with {{g_name}}.{{/g_name}}{{^g_name}}Private. Share it so your group can see it.{{/g_name}} {{item_count}} items, {{totalText}} total.</p>
+            </div>
+            <div class="btn-row">
+                <form class="btn-row" action="/lists/{{w_id}}/share" method="post">
+                    <label class="sr-only" for="share-{{w_id}}">Share with</label>
+                    <select id="share-{{w_id}}" name="groupId">
+                        <option value="">Private</option>
+                        {{#shareOptions}}<option value="{{g_id}}" {{#selected}}selected{{/selected}}>{{g_name}}</option>{{/shareOptions}}
+                    </select>
+                    <button class="btn btn-quiet btn-small" type="submit">Update sharing</button>
+                </form>
+                {{#g_name}}<a class="btn btn-quiet btn-small" href="/lists/{{w_id}}/view">Preview as others see it</a>{{/g_name}}
+            </div>
+        </header>
+
+        <div class="items" role="table" aria-label="Items in {{w_name}}">
+            <div class="items-row items-headrow" role="row">
+                <span role="columnheader">Item</span>
+                <span role="columnheader">Priority</span>
+                <span role="columnheader">Note for gifters</span>
+                <span role="columnheader"><span class="sr-only">Actions</span></span>
+            </div>
+            {{#items}}
+            <div class="items-row" role="row">
+                <div class="items-product" role="cell">
+                    <img class="thumb thumb-sm thumb-img" src="{{img_url}}" alt="" loading="lazy">
+                    <div>
+                        <p class="items-title"><a href="{{p_url}}" target="_blank" rel="noopener">{{p_name}}</a></p>
+                        <p class="muted small">{{priceText}} · {{c_name}}</p>
+                    </div>
+                </div>
+                <form class="items-edit" action="/lists/{{w_id}}/items/{{i_id}}" method="post" id="edit-{{i_id}}" role="cell">
+                    <label class="sr-only" for="prio-{{i_id}}">Priority</label>
+                    <select id="prio-{{i_id}}" name="priority">
+                        <option value="must" {{#must}}selected{{/must}}>Must-have</option>
+                        <option value="nice" {{^must}}selected{{/must}}>Nice to have</option>
+                    </select>
+                </form>
+                <div role="cell">
+                    <label class="sr-only" for="note-{{i_id}}">Note</label>
+                    <input id="note-{{i_id}}" name="note" form="edit-{{i_id}}" value="{{note}}" maxlength="255" placeholder="Size, color, edition…">
+                </div>
+                <div class="items-actions" role="cell">
+                    <button class="btn btn-quiet btn-small" type="submit" form="edit-{{i_id}}">Save</button>
+                    <form action="/lists/{{w_id}}/items/{{i_id}}/delete" method="post">
+                        <button class="btn btn-link btn-small" type="submit">Remove<span class="sr-only"> {{p_name}}</span></button>
+                    </form>
+                </div>
+            </div>
+            {{/items}}
+            {{^items}}<p class="muted">Nothing here yet. <a href="/products">Browse gifts</a> or <a href="/finder">ask the gift finder</a>.</p>{{/items}}
+        </div>
+        <form action="/lists/{{w_id}}/delete" method="post" data-confirm="Delete {{w_name}} and everything on it?">
+            <button class="btn btn-danger-quiet btn-small" type="submit">Delete this list</button>
+        </form>
+    </section>
+    {{/list}}
+</div>
+{{> partials/footer}}

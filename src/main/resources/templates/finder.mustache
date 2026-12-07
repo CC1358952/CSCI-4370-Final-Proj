@@ -1,0 +1,54 @@
+{{> partials/header}}
+<div class="page-head">
+    <div>
+        <h1>Gift finder</h1>
+        <p class="lede">Describe the person and your budget. AI turns it into a search of our product catalog.</p>
+    </div>
+</div>
+
+<form class="finder panel" method="get" action="/finder">
+    <label for="finder-q" class="finder-label">Who are you shopping for?</label>
+    <textarea id="finder-q" name="q" rows="3" maxlength="500" placeholder="My dad likes fishing and grilling, around $50" required>{{q}}</textarea>
+    <div class="finder-foot">
+        <div class="examples" aria-label="Examples">
+            <button class="example" type="button" data-example="My dad likes fishing and grilling, around $50">My dad likes fishing and grilling, around $50</button><button class="example" type="button" data-example="Cozy gift for my sister who&#39;s always cold, under $40">Cozy gift for my sister who&#39;s always cold, under $40</button><button class="example" type="button" data-example="Board game for roommates who love strategy">Board game for roommates who love strategy</button><button class="example" type="button" data-example="Something for a coffee snob, $100 max">Something for a coffee snob, $100 max</button>
+        </div>
+        <button class="btn" type="submit">Find gifts</button>
+    </div>
+</form>
+
+{{^searched}}<p class="finder-empty muted">Try one of the examples above, or write your own. Mention interests, who it's for and a price.</p>{{/searched}}
+
+{{#searched}}
+<div class="layout-aside layout-aside-left">
+    <aside class="panel stack read">
+        <h2 class="panel-title">How we read that</h2>
+        {{#hasCategories}}
+        <div>
+            <p class="small muted">Categories</p>
+            <p class="chips">{{#categories}}<span class="chip">{{c_name}}</span>{{/categories}}</p>
+        </div>
+        {{/hasCategories}}
+        {{#hasKeywords}}
+        <div>
+            <p class="small muted">Keywords</p>
+            <p class="chips">{{#keywords}}<span class="chip">{{.}}</span>{{/keywords}}</p>
+        </div>
+        {{/hasKeywords}}
+        <div>
+            <p class="small muted">Price range</p>
+            <p><strong>{{priceRange}}</strong></p>
+        </div>
+        <p class="small muted">Read by: {{source}}</p>
+        <a class="btn btn-quiet btn-small" href="{{browseUrl}}">Adjust these filters</a>
+    </aside>
+    <section aria-labelledby="finder-results">
+        <h2 id="finder-results" class="results-count">Gifts that match</h2>
+        {{#noResults}}<div class="panel"><p class="muted">No matches. Try different interests or a wider price range.</p></div>{{/noResults}}
+        <div class="product-grid">
+            {{#products}}{{> partials/product-card}}{{/products}}
+        </div>
+    </section>
+</div>
+{{/searched}}
+{{> partials/footer}}

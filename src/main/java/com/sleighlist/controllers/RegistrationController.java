@@ -36,7 +36,8 @@ public class RegistrationController {
      */
     @GetMapping
     public String webpage(@RequestParam(name = "error", required = false) String error) {
-        return error == null ? "redirect:/register.html" : "redirect:/register.html?error=" + error;
+        return error == null ? "redirect:/register.html"
+                : "redirect:/register.html?error=" + URLEncoder.encode(error, StandardCharsets.UTF_8);
     }
 
     /**
@@ -71,7 +72,7 @@ public class RegistrationController {
                     password, firstName, lastName, BigDecimal.ZERO);
             if (registrationSuccess) {
                 // If the registration worked redirect to the login page.
-                return "redirect:/login";
+                return "redirect:/login.html?registered";
             } else {
                 // If the registration fails redirect to registration page with a message.
                 String message = URLEncoder
