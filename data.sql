@@ -1,20 +1,16 @@
--- data.sql
--- Demo data for Sleigh List. Run after ddl.sql.
+-- Demo data for Sleigh List, run this after ddl.sql
 --
 -- Product and category rows come from the Kaggle Amazon Products Dataset 2023
 -- (see datasource.txt). Copy the two CSV files from the data/ folder into the
--- MySQL container's /var/lib/mysql-files/ folder first, for example:
+-- Docker container's /var/lib/mysql-files/ folder first, for example:
 --   docker cp data/amazon_categories.csv <container>:/var/lib/mysql-files/
 --   docker cp data/amazon_products_cleaned.csv <container>:/var/lib/mysql-files/
---
--- Every demo user's password is: password
 
 use csx370_sleigh_list;
 
 -- Load the category data from csv file and populate category table
 load data infile '/var/lib/mysql-files/amazon_categories.csv'
 into table category
-character set utf8mb4
 fields terminated by ','
 optionally enclosed by '"'
 lines terminated by '\n'
@@ -25,13 +21,13 @@ set c_name = trim(trailing '\r' from @c_name);
 -- Same thing, but with the product table
 load data infile '/var/lib/mysql-files/amazon_products_cleaned.csv'
 into table product
-character set utf8mb4
 fields terminated by ','
 optionally enclosed by '"'
 lines terminated by '\n'
 ignore 1 rows
 (p_id, p_name, img_url, p_url, stars, @reviews, price, @listPrice, c_id, bestseller, @boughtInLastMonth);
 
+-- Every user's password is "password"
 insert into `user` (u_id, u_name, password, f_name, l_name, budget) values
   (1, 'olivia.chen', '$2y$10$XeOYseVh9MFQjLDH/hj6EOV0xonjwDqvkQuSdXTwgfgVg8/c6z5Pq', 'Olivia', 'Chen', '50.00'),
   (2, 'ethan.brooks', '$2y$10$XeOYseVh9MFQjLDH/hj6EOV0xonjwDqvkQuSdXTwgfgVg8/c6z5Pq', 'Ethan', 'Brooks', '120.00'),
