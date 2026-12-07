@@ -11,16 +11,21 @@
             <strong>{{priceText}}</strong>
             {{#isBestseller}}<span class="chip chip-gold">Bestseller</span>{{/isBestseller}}
         </p>
+        <p class="on-list small {{^onList}}is-off{{/onList}}" data-added-mark>&#10003; On <span data-added-list>{{targetList.w_name}}</span></p>
     </div>
     {{#hasLists}}
-    <form class="product-add" action="/lists/items" method="post">
+    <form class="product-add" action="/lists/items" method="post" data-add>
         <input type="hidden" name="productId" value="{{p_id}}">
         <input type="hidden" name="returnTo" value="{{returnTo}}">
-        <label class="sr-only" for="list-{{p_id}}">Wish list</label>
-        <select id="list-{{p_id}}" name="listId">
-            {{#myLists}}<option value="{{w_id}}">{{w_name}}</option>{{/myLists}}
-        </select>
-        <button class="btn btn-small" type="submit">Add to list</button>
+        <div class="product-add-row">
+            <label class="sr-only" for="list-{{p_id}}">Wish list</label>
+            <select id="list-{{p_id}}" name="listId">
+                {{#myLists}}<option value="{{w_id}}" {{#selected}}selected{{/selected}}>{{w_name}}</option>{{/myLists}}
+            </select>
+            {{#onList}}<button class="btn btn-small is-added" type="submit" data-add-btn data-label="Add to list" disabled>&#10003; Added</button>{{/onList}}
+            {{^onList}}<button class="btn btn-small" type="submit" data-add-btn>Add to list</button>{{/onList}}
+        </div>
+        <label class="check small"><input type="checkbox" name="priority" value="must"> Must-have</label>
     </form>
     {{/hasLists}}
     {{^hasLists}}<p class="small muted product-add"><a href="/lists">Create a list</a> to save gifts.</p>{{/hasLists}}

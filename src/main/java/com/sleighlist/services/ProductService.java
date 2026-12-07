@@ -59,6 +59,10 @@ public class ProductService {
      * value as a parameter. Keyword search uses the FULLTEXT index on p_name.
      */
     public Page search(Filter f, int page) throws SQLException {
+        return search(f, page, PAGE_SIZE);
+    }
+
+    public Page search(Filter f, int page, int pageSize) throws SQLException {
         // Products with no listed price are unavailable on Amazon, so they are hidden.
         StringBuilder where = new StringBuilder(" WHERE p.price > 0");
         List<Object> params = new ArrayList<>();
@@ -95,16 +99,42 @@ public class ProductService {
         Page result = new Page();
         result.total = Fmt.num(db.one("SELECT COUNT(*) AS n FROM product p" + where, params.toArray()).get("n"));
 
+        // Keyword searches on the default sort rank by relevance first, so titles
+        // containing the exact phrase come before ones that only share the words.
         String order = SORTS.getOrDefault(f.sort, SORTS.get("rating"));
-        List<Object> pageParams = new ArrayList<>(params);
-        pageParams.add(PAGE_SIZE);
-        pageParams.add(Math.max(0, page - 1) * PAGE_SIZE);
+        List<Object> pageParams = new ArrayList<>();
+        String relevance = "";
+        if (boolQuery != null && "rating".equals(f.sort == null ? "rating" : f.sort)) {
+            relevance = ", MATCH(p.p_name) AGAINST (? IN BOOLEAN MODE) AS score";
+            pageParams.add(relevanceQuery(f.q));
+            order = "score DESC, " + order;
+        }
+        pageParams.addAll(params);
+        pageParams.add(pageSize);
+        pageParams.add(Math.max(0, page - 1) * pageSize);
         result.rows = decorate(db.query(
-                "SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name "
-                        + "FROM product p JOIN category c ON c.c_id = p.c_id"
+                "SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name" + relevance
+                        + " FROM product p JOIN category c ON c.c_id = p.c_id"
                         + where + " ORDER BY " + order + " LIMIT ? OFFSET ?",
                 pageParams.toArray()));
         return result;
+    }
+
+    /**
+     * The words as optional terms plus the whole phrase in quotes, used only to
+     * score matches: a title with the exact phrase scores highest.
+     */
+    static String relevanceQuery(String q) {
+        StringBuilder sb = new StringBuilder();
+        List<String> words = new ArrayList<>();
+        for (String word : q.toLowerCase().split("[^a-z0-9]+")) {
+            if (word.length() >= 3) {
+                sb.append(word).append("* ");
+                words.add(word);
+            }
+        }
+        if (words.size() > 1) sb.append('"').append(String.join(" ", words)).append('"');
+        return sb.toString().trim();
     }
 
     public static List<Map<String, Object>> decorate(List<Map<String, Object>> rows) {

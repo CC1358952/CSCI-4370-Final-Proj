@@ -134,6 +134,10 @@ WHERE w.wisher = ?
 GROUP BY w.w_id, w.w_name, w.g_id, g.g_name
 ORDER BY w.w_id;
 
+-- The "Add a gift" search on the list page runs the product search below with
+-- LIMIT 8.
+-- URL: /lists?id={listId}&q=
+
 -- [JOIN] Items on one of the user's own lists (no claim information).
 -- URL: /lists?id={listId}
 SELECT i.i_id, i.priority, i.note, p.p_id, p.p_name, p.img_url, p.p_url, p.price, c.c_name
@@ -155,10 +159,40 @@ UPDATE wishlist SET g_id = ? WHERE w_id = ? AND wisher = ?;
 -- URL: /lists/{id}/delete (POST)
 DELETE FROM wishlist WHERE w_id = ? AND wisher = ?;
 
--- Add a product to a list. Inserts nothing if the list isn't the user's.
--- URL: /lists/items (POST, from /products and /finder)
-INSERT INTO item (p_id, w_id, priority)
-SELECT ?, w.w_id, ? FROM wishlist w WHERE w.w_id = ? AND w.wisher = ?;
+-- Add a product to a list with its priority (Must-have / Nice to have) and an
+-- optional note. Inserts nothing if the list isn't the user's or the product is
+-- already on it. Also used by "Undo" after removing an item.
+-- URL: /lists/items (POST, from /lists, /products and /finder)
+INSERT INTO item (p_id, w_id, priority, note)
+SELECT ?, w.w_id, ?, ? FROM wishlist w WHERE w.w_id = ? AND w.wisher = ?
+AND NOT EXISTS (SELECT 1 FROM item i WHERE i.w_id = w.w_id AND i.p_id = ?);
+
+-- [JOIN] [AGGREGATE] Item count and total of a list, returned after an instant
+-- add or remove so the page can update its counts without reloading.
+-- URL: /lists/items (POST), /lists/{listId}/items/{itemId}/delete (POST)
+SELECT COUNT(i.i_id) AS item_count, COALESCE(SUM(p.price), 0) AS total
+FROM wishlist w
+LEFT JOIN item i ON i.w_id = w.w_id
+LEFT JOIN product p ON p.p_id = i.p_id
+WHERE w.w_id = ? AND w.wisher = ?;
+
+-- [JOIN] One item on the user's own list: renders the new row after an instant
+-- add, and remembers a removed item's details for "Undo".
+-- URL: /lists/{listId}/items/{itemId}/row, /lists/{listId}/items/{itemId}/delete (POST)
+SELECT i.i_id, i.w_id, i.priority, i.note, p.p_id, p.p_name, p.img_url, p.p_url, p.price, c.c_name
+FROM item i
+JOIN wishlist w ON w.w_id = i.w_id
+JOIN product p ON p.p_id = i.p_id
+JOIN category c ON c.c_id = p.c_id
+WHERE i.i_id = ? AND w.wisher = ?;
+
+-- Name of one of the user's lists (for the "Added to ..." message and ownership check).
+-- URL: /lists/items (POST)
+SELECT w_name FROM wishlist WHERE w_id = ? AND wisher = ?;
+
+-- Product ids already on a list, to mark "On this list" in search results.
+-- URL: /lists?id=&q=, /products, /finder
+SELECT p_id FROM item WHERE w_id = ?;
 
 -- [JOIN] Change an item's priority and note, only on the user's own list.
 -- URL: /lists/{listId}/items/{itemId} (POST)
@@ -243,6 +277,9 @@ SELECT COUNT(*) AS n FROM product WHERE price > 0;
 -- ORDER BY is one of: p.stars DESC, p.price ASC | p.price ASC | p.price DESC |
 -- p.bestseller DESC, p.stars DESC, p.price ASC
 -- URL: /products?q=&category=&min=&max=&rating=&bestseller=&sort=&page=
+-- When a keyword is given with the default sort, the SELECT also computes
+--   MATCH(p.p_name) AGAINST (? IN BOOLEAN MODE) AS score
+-- and the ORDER BY starts with score DESC, so exact-phrase matches come first.
 SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name
 FROM product p JOIN category c ON c.c_id = p.c_id
 WHERE p.price > 0

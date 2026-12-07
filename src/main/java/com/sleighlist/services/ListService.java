@@ -71,12 +71,75 @@ public class ListService {
         return db.update("DELETE FROM wishlist WHERE w_id = ? AND wisher = ?", listId, userId);
     }
 
-    /** Adds a product to one of the user's lists. Inserts nothing if the list isn't theirs. */
-    public int addProduct(int userId, int listId, String productId, int priority) throws SQLException {
-        return db.update(
-                "INSERT INTO item (p_id, w_id, priority) "
-                        + "SELECT ?, w.w_id, ? FROM wishlist w WHERE w.w_id = ? AND w.wisher = ?",
-                productId, priority, listId, userId);
+    /** Result of adding a product to a list. */
+    public enum AddResult { ADDED, ALREADY_ON_LIST, NOT_YOUR_LIST }
+
+    /** What happened when adding, plus the new item's id when it was added. */
+    public record AddOutcome(AddResult result, int itemId) {}
+
+    /**
+     * Adds a product to one of the user's lists. Inserts nothing if the list
+     * isn't theirs or the product is already on it.
+     */
+    public AddOutcome addProduct(int userId, int listId, String productId, int priority, String note)
+            throws SQLException {
+        String clean = note == null || note.isBlank() ? null : note.trim();
+        if (clean != null && clean.length() > 255) clean = clean.substring(0, 255);
+        long id;
+        try (var conn = db.connection()) {
+            id = db.insert(conn,
+                    "INSERT INTO item (p_id, w_id, priority, note) "
+                            + "SELECT ?, w.w_id, ?, ? FROM wishlist w WHERE w.w_id = ? AND w.wisher = ? "
+                            + "AND NOT EXISTS (SELECT 1 FROM item i WHERE i.w_id = w.w_id AND i.p_id = ?)",
+                    productId, priority, clean, listId, userId, productId);
+        }
+        if (id > 0) return new AddOutcome(AddResult.ADDED, (int) id);
+        return new AddOutcome(listName(userId, listId) == null ? AddResult.NOT_YOUR_LIST : AddResult.ALREADY_ON_LIST, 0);
+    }
+
+    /** Item count and total value of one of the user's lists. */
+    public Map<String, Object> listSummary(int userId, int listId) throws SQLException {
+        Map<String, Object> row = db.one(
+                "SELECT COUNT(i.i_id) AS item_count, COALESCE(SUM(p.price), 0) AS total "
+                        + "FROM wishlist w "
+                        + "LEFT JOIN item i ON i.w_id = w.w_id "
+                        + "LEFT JOIN product p ON p.p_id = i.p_id "
+                        + "WHERE w.w_id = ? AND w.wisher = ?",
+                listId, userId);
+        row.put("totalText", Fmt.money(row.get("total")));
+        return row;
+    }
+
+    /** One item on one of the user's lists, for re-rendering its row. */
+    public Map<String, Object> ownItem(int userId, int itemId) throws SQLException {
+        List<Map<String, Object>> rows = db.query(
+                "SELECT i.i_id, i.w_id, i.priority, i.note, p.p_id, p.p_name, p.img_url, p.p_url, p.price, c.c_name "
+                        + "FROM item i "
+                        + "JOIN wishlist w ON w.w_id = i.w_id "
+                        + "JOIN product p ON p.p_id = i.p_id "
+                        + "JOIN category c ON c.c_id = p.c_id "
+                        + "WHERE i.i_id = ? AND w.wisher = ?",
+                itemId, userId);
+        if (rows.isEmpty()) return null;
+        Map<String, Object> r = rows.get(0);
+        r.put("priceText", Fmt.money(r.get("price")));
+        r.put("must", Fmt.num(r.get("priority")) == 1);
+        return r;
+    }
+
+    /** The name of one of the user's lists, or null if it isn't theirs. */
+    public String listName(int userId, int listId) throws SQLException {
+        Map<String, Object> row = db.one("SELECT w_name FROM wishlist WHERE w_id = ? AND wisher = ?", listId, userId);
+        return row == null ? null : row.get("w_name").toString();
+    }
+
+    /** Product ids already on a list, to mark them in search results. */
+    public java.util.Set<String> productIdsOn(int listId) throws SQLException {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Map<String, Object> r : db.query("SELECT p_id FROM item WHERE w_id = ?", listId)) {
+            ids.add(r.get("p_id").toString());
+        }
+        return ids;
     }
 
     public int updateItem(int userId, int itemId, int priority, String note) throws SQLException {

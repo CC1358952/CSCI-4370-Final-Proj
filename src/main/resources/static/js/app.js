@@ -144,4 +144,222 @@
             if (link) link.focus();
         });
     });
+
+    // ------------------------------------------------------------------
+    // Instant add / remove on wish lists. Forms marked data-add or
+    // data-remove still work as plain form posts; with JavaScript they are
+    // sent in the background and the page updates in place, with Undo.
+    // ------------------------------------------------------------------
+
+    function post(url, data) {
+        return fetch(url, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' },
+            body: new URLSearchParams(data),
+            credentials: 'same-origin'
+        }).then(function (res) {
+            var type = res.headers.get('Content-Type') || '';
+            if (!res.ok || type.indexOf('application/json') === -1) throw new Error('not json');
+            return res.json();
+        });
+    }
+
+    // A toast with optional action buttons/links: actions = [{label, onClick} | {label, href}]
+    function actionToast(message, actions, isError) {
+        var old = document.querySelector('.toast');
+        if (old) old.remove();
+        var el = document.createElement('div');
+        el.className = 'toast toast-actions' + (isError ? ' toast-error' : '');
+        el.setAttribute('role', isError ? 'alert' : 'status');
+        var text = document.createElement('span');
+        text.textContent = message;
+        el.appendChild(text);
+        (actions || []).forEach(function (a) {
+            var b;
+            if (a.href) {
+                b = document.createElement('a');
+                b.href = a.href;
+            } else {
+                b = document.createElement('button');
+                b.type = 'button';
+                b.addEventListener('click', function () {
+                    el.remove();
+                    a.onClick();
+                });
+            }
+            b.className = 'toast-action';
+            b.textContent = a.label;
+            el.appendChild(b);
+        });
+        document.body.appendChild(el);
+        var hide = setTimeout(function () { el.classList.add('is-hiding'); }, 10000);
+        var gone = setTimeout(function () { el.remove(); }, 10500);
+        el.addEventListener('mouseenter', function () { clearTimeout(hide); clearTimeout(gone); });
+        el.addEventListener('mouseleave', function () {
+            hide = setTimeout(function () { el.classList.add('is-hiding'); }, 2500);
+            gone = setTimeout(function () { el.remove(); }, 3000);
+        });
+        return el;
+    }
+
+    // Keep the item counts and totals on /lists in step with the database.
+    function updateListStats(r) {
+        if (r.item_count === undefined) return;
+        document.querySelectorAll('[data-list-stats="' + r.listId + '"]').forEach(function (el) {
+            el.textContent = r.item_count + ' items, ' + r.totalText + ' total.';
+        });
+        document.querySelectorAll('[data-nav-count="' + r.listId + '"]').forEach(function (el) {
+            el.textContent = r.item_count;
+        });
+    }
+
+    // On /lists, show a newly added item in the table without reloading.
+    function insertRow(listId, itemId) {
+        var table = document.querySelector('[data-items="' + listId + '"]');
+        if (!table) return Promise.resolve();
+        return fetch('/lists/' + listId + '/items/' + itemId + '/row', { credentials: 'same-origin' })
+            .then(function (res) { return res.ok ? res.text() : ''; })
+            .then(function (html) {
+                if (!html) return;
+                var empty = table.querySelector('[data-items-empty]');
+                if (empty) empty.remove();
+                var wrap = document.createElement('div');
+                wrap.innerHTML = html.trim();
+                var row = wrap.firstElementChild;
+                var header = table.querySelector('.items-headrow');
+                table.insertBefore(row, header ? header.nextSibling : table.firstChild);
+                row.classList.add('is-new');
+                wireRemove(row.querySelector('form[data-remove]'));
+            });
+    }
+
+    function removeRow(itemId) {
+        var row = document.querySelector('[data-item-row="' + itemId + '"]');
+        if (row) row.remove();
+    }
+
+    // Button state: "Add to list" or a green "Added". The "On <list>" line keeps
+    // its space when hidden (is-off) so cards never jump. Pass mark = false to
+    // leave that line alone, e.g. when only switching lists.
+    function setAdded(form, added, listName, mark) {
+        var btn = form.querySelector('[data-add-btn]');
+        var scope = form.closest('.product, .add-result') || form;
+        var line = scope.querySelector('[data-added-mark]');
+        var nameEl = scope.querySelector('[data-added-list]');
+        if (btn) {
+            if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+            btn.innerHTML = added ? '&#10003; Added' : btn.dataset.label;
+            btn.disabled = added;
+            btn.classList.toggle('is-added', added);
+        }
+        if (line && mark !== false) {
+            line.classList.toggle('is-off', !added);
+            if (added && nameEl && listName) nameEl.textContent = listName;
+        }
+    }
+
+    function undoAdd(form, r) {
+        post('/lists/' + r.listId + '/items/' + r.itemId + '/delete', {}).then(function (u) {
+            setAdded(form, false);
+            removeRow(r.itemId);
+            updateListStats(u);
+            actionToast('Removed from ' + r.listName + '.');
+        }).catch(function () {
+            actionToast("Couldn't undo. Remove it from the list instead.", [], true);
+        });
+    }
+
+    document.querySelectorAll('form[data-add]').forEach(function (form) {
+        // Picking a different list or priority makes the button usable again.
+        form.querySelectorAll('select, input[type="checkbox"]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                var btn = form.querySelector('[data-add-btn]');
+                if (btn && btn.classList.contains('is-added') && input.tagName === 'SELECT') setAdded(form, false, null, false);
+            });
+        });
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var btn = form.querySelector('[data-add-btn]');
+            if (btn && btn.disabled) return;
+            if (btn) {
+                if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+                btn.disabled = true;
+                btn.textContent = 'Adding…';
+            }
+            var data = new FormData(form);
+            post(form.action, data).then(function (r) {
+                if (r.status === 'added') {
+                    setAdded(form, true, r.listName);
+                    updateListStats(r);
+                    insertRow(r.listId, r.itemId);
+                    var actions = [{ label: 'Undo', onClick: function () { undoAdd(form, r); } }];
+                    if (!document.querySelector('[data-items="' + r.listId + '"]')) {
+                        actions.push({ label: 'View list', href: '/lists?id=' + r.listId });
+                    }
+                    actionToast(r.message, actions);
+                } else if (r.status === 'duplicate') {
+                    setAdded(form, true, r.listName);
+                    actionToast(r.message, [{ label: 'View list', href: '/lists?id=' + r.listId }], true);
+                } else {
+                    setAdded(form, false);
+                    actionToast(r.message || "Couldn't add that item.", [], true);
+                }
+            }).catch(function () {
+                // Fall back to a normal form post (e.g. the session expired).
+                form.submit();
+            });
+        });
+    });
+
+    // Instant remove on /lists, with Undo that puts the item back.
+    function wireRemove(form) {
+        if (!form || form.dataset.wired) return;
+        form.dataset.wired = '1';
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var row = form.closest('[data-item-row]');
+            var parts = form.action.match(/\/lists\/(\d+)\/items\/(\d+)\/delete/);
+            if (!parts) { form.submit(); return; }
+            var listId = parts[1];
+            if (row) row.classList.add('is-leaving');
+            post(form.action, {}).then(function (r) {
+                if (r.status !== 'removed') {
+                    if (row) row.classList.remove('is-leaving');
+                    actionToast(r.message, [], true);
+                    return;
+                }
+                if (row) row.remove();
+                updateListStats(r);
+                actionToast('Removed ' + shorten(r.productName) + '.', [{
+                    label: 'Undo',
+                    onClick: function () {
+                        post('/lists/items', {
+                            productId: r.productId, listId: listId,
+                            priority: r.priority, note: r.note || ''
+                        }).then(function (a) {
+                            if (a.status === 'added') {
+                                updateListStats(a);
+                                insertRow(a.listId, a.itemId);
+                                document.querySelectorAll('form[data-add] input[name="productId"][value="' + r.productId + '"]')
+                                    .forEach(function (input) { setAdded(input.form, true, a.listName); });
+                                actionToast('Put back on ' + a.listName + '.');
+                            } else {
+                                actionToast(a.message, [], true);
+                            }
+                        });
+                    }
+                }]);
+                // The search results above may list the same product: let it be added again.
+                document.querySelectorAll('form[data-add] input[name="productId"][value="' + r.productId + '"]')
+                    .forEach(function (input) { setAdded(input.form, false); });
+            }).catch(function () { form.submit(); });
+        });
+    }
+    document.querySelectorAll('form[data-remove]').forEach(wireRemove);
+
+    function shorten(name) {
+        if (!name) return 'item';
+        return name.length > 48 ? name.slice(0, 45).trim() + '…' : name;
+    }
 })();

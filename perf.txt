@@ -67,15 +67,17 @@ WHERE p.price > 0 AND p.p_name LIKE '%coffee%' AND p.p_name LIKE '%mug%'
 ORDER BY p.stars DESC, p.price ASC
 LIMIT 24 OFFSET 0;
 
-After (the query the app runs):
-SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name
+After (the query the app runs; the extra MATCH in the SELECT ranks titles
+containing the exact phrase first):
+SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name,
+       MATCH(p.p_name) AGAINST ('coffee* mug* "coffee mug"' IN BOOLEAN MODE) AS score
 FROM product p JOIN category c ON c.c_id = p.c_id
 WHERE p.price > 0 AND MATCH(p.p_name) AGAINST ('+coffee* +mug*' IN BOOLEAN MODE)
-ORDER BY p.stars DESC, p.price ASC
+ORDER BY score DESC, p.stars DESC, p.price ASC
 LIMIT 24 OFFSET 0;
 
 Before: 67.30 ms   EXPLAIN: type=ALL, rows=101338, Using where; Using filesort
-After:   0.53 ms   EXPLAIN: type=fulltext, key=idx_product_name_ft
+After:   1.52 ms   EXPLAIN: type=fulltext, key=idx_product_name_ft
 
 Both versions return the same 53 products. A leading-wildcard LIKE can't use a
 B-tree index, so it scans every title; the FULLTEXT index looks the words up
@@ -88,4 +90,4 @@ Summary
 Query                          Before      After     Speedup
 Browse by rating (/products)   65.71 ms    0.37 ms   ~178x
 Price filter + sort            47.95 ms    0.21 ms   ~228x
-Keyword search (coffee mug)    67.30 ms    0.53 ms   ~127x
+Keyword search (coffee mug)    67.30 ms    1.52 ms   ~44x

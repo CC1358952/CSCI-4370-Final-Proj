@@ -12,11 +12,15 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import jakarta.servlet.http.HttpSession;
 
 import com.sleighlist.services.Fmt;
 import com.sleighlist.services.GroupService;
 import com.sleighlist.services.ListService;
+import com.sleighlist.services.ProductService;
 import com.sleighlist.services.UserService;
 
 /** /lists (my wish lists), /lists/{id}/view (a list as other members see it) and claims. */
@@ -25,16 +29,20 @@ public class ListController extends BaseController {
 
     private final ListService lists;
     private final GroupService groups;
+    private final ProductService products;
 
     @Autowired
-    public ListController(UserService userService, ListService lists, GroupService groups) {
+    public ListController(UserService userService, ListService lists, GroupService groups, ProductService products) {
         super(userService);
         this.lists = lists;
         this.groups = groups;
+        this.products = products;
     }
 
     @GetMapping("/lists")
-    public String myLists(@RequestParam(name = "id", required = false) Integer id, Model model) throws SQLException {
+    public String myLists(@RequestParam(name = "id", required = false) Integer id,
+            @RequestParam(name = "q", required = false) String q,
+            HttpSession session, Model model) throws SQLException {
         List<Map<String, Object>> mine = lists.listsFor(me());
         Map<String, Object> current = null;
         for (Map<String, Object> l : mine) {
@@ -48,6 +56,25 @@ public class ListController extends BaseController {
             List<Map<String, Object>> shareOptions = groups.groupsFor(me());
             for (Map<String, Object> g : shareOptions) g.put("selected", Fmt.num(g.get("g_id")) == currentGroup);
             model.addAttribute("shareOptions", shareOptions);
+
+            // Adding from this page targets this list, here and on Browse / Gift finder.
+            int listId = Fmt.num(current.get("w_id"));
+            session.setAttribute(ProductController.TARGET_LIST, listId);
+            if (q != null && !q.isBlank()) {
+                ProductService.Filter f = new ProductService.Filter();
+                f.q = q;
+                ProductService.Page found = products.search(f, 1, 8);
+                java.util.Set<String> onList = lists.productIdsOn(listId);
+                for (Map<String, Object> p : found.rows) p.put("onList", onList.contains(p.get("p_id").toString()));
+                model.addAttribute("q", q);
+                model.addAttribute("searched", true);
+                model.addAttribute("found", found.rows);
+                model.addAttribute("foundTotal", String.format("%,d", found.total));
+                model.addAttribute("moreFound", found.total > found.rows.size());
+                String encoded = java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8);
+                model.addAttribute("browseUrl", "/products?list=" + listId + "&q=" + encoded);
+                model.addAttribute("addReturnTo", "/lists?id=" + listId + "&q=" + encoded);
+            }
         }
         model.addAttribute("lists", mine);
         model.addAttribute("groups", groups.groupsFor(me()));
@@ -87,16 +114,67 @@ public class ListController extends BaseController {
         return "redirect:/lists";
     }
 
+    /** Header the page's JavaScript sends so these endpoints answer with JSON instead of a redirect. */
+    private static final String FETCH = "X-Requested-With=fetch";
+
     @PostMapping("/lists/items")
     public String addProduct(@RequestParam("productId") String productId, @RequestParam("listId") int listId,
+            @RequestParam(name = "priority", required = false) String priority,
+            @RequestParam(name = "note", required = false) String note,
             @RequestParam(name = "returnTo", required = false) String returnTo,
-            RedirectAttributes flash) throws SQLException {
-        if (lists.addProduct(me(), listId, productId, 0) > 0) {
-            flash.addFlashAttribute("flash", "Added to your list.");
-        } else {
-            flash.addFlashAttribute("flashError", "Couldn't add that item.");
-        }
+            HttpSession session, RedirectAttributes flash) throws SQLException {
+        Map<String, Object> r = add(productId, listId, priority, note, session);
+        flash.addFlashAttribute("added".equals(r.get("status")) ? "flash" : "flashError", r.get("message"));
         return back(returnTo, "/lists?id=" + listId);
+    }
+
+    /** The same add, answered with JSON so the page can update without reloading. */
+    @PostMapping(value = "/lists/items", headers = FETCH)
+    @ResponseBody
+    public Map<String, Object> addProductAsync(@RequestParam("productId") String productId,
+            @RequestParam("listId") int listId,
+            @RequestParam(name = "priority", required = false) String priority,
+            @RequestParam(name = "note", required = false) String note,
+            HttpSession session) throws SQLException {
+        return add(productId, listId, priority, note, session);
+    }
+
+    private Map<String, Object> add(String productId, int listId, String priority, String note, HttpSession session)
+            throws SQLException {
+        ListService.AddOutcome outcome = lists.addProduct(me(), listId, productId,
+                "must".equals(priority) ? 1 : 0, note);
+        String name = lists.listName(me(), listId);
+        Map<String, Object> r = new java.util.LinkedHashMap<>();
+        r.put("listId", listId);
+        r.put("listName", name);
+        switch (outcome.result()) {
+            case ADDED -> {
+                session.setAttribute(ProductController.TARGET_LIST, listId);
+                r.put("status", "added");
+                r.put("itemId", outcome.itemId());
+                r.put("message", "Added to " + name + ".");
+            }
+            case ALREADY_ON_LIST -> {
+                r.put("status", "duplicate");
+                r.put("message", "That's already on " + name + ".");
+            }
+            case NOT_YOUR_LIST -> {
+                r.put("status", "error");
+                r.put("message", "Couldn't add that item.");
+            }
+        }
+        if (name != null) r.putAll(lists.listSummary(me(), listId));
+        return r;
+    }
+
+    /** One list row as HTML, inserted by the page after an instant add. */
+    @GetMapping("/lists/{listId}/items/{itemId}/row")
+    public String itemRow(@PathVariable("listId") int listId, @PathVariable("itemId") int itemId, Model model)
+            throws SQLException {
+        Map<String, Object> item = lists.ownItem(me(), itemId);
+        if (item == null || Fmt.num(item.get("w_id")) != listId) throw notFound();
+        model.addAllAttributes(item);
+        return "partials/list-item-row";
     }
 
     @PostMapping("/lists/{listId}/items/{itemId}")
@@ -113,6 +191,27 @@ public class ListController extends BaseController {
             RedirectAttributes flash) throws SQLException {
         if (lists.deleteItem(me(), itemId) > 0) flash.addFlashAttribute("flash", "Removed from your list.");
         return "redirect:/lists?id=" + listId;
+    }
+
+    /** Instant remove (also used by "Undo" after an add). */
+    @PostMapping(value = "/lists/{listId}/items/{itemId}/delete", headers = FETCH)
+    @ResponseBody
+    public Map<String, Object> deleteItemAsync(@PathVariable("listId") int listId, @PathVariable("itemId") int itemId)
+            throws SQLException {
+        Map<String, Object> r = new java.util.LinkedHashMap<>();
+        Map<String, Object> item = lists.ownItem(me(), itemId);
+        if (item != null) {
+            r.put("productId", item.get("p_id"));
+            r.put("productName", item.get("p_name"));
+            r.put("priority", Boolean.TRUE.equals(item.get("must")) ? "must" : "nice");
+            r.put("note", item.get("note"));
+        }
+        boolean removed = lists.deleteItem(me(), itemId) > 0;
+        r.put("status", removed ? "removed" : "error");
+        r.put("listId", listId);
+        r.put("message", removed ? "Removed." : "Couldn't remove that item.");
+        if (lists.listName(me(), listId) != null) r.putAll(lists.listSummary(me(), listId));
+        return r;
     }
 
     @GetMapping("/lists/{id}/view")

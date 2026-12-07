@@ -18,6 +18,7 @@ import com.sleighlist.services.ProductService;
 import com.sleighlist.services.UserService;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 /** /products: browse and filter the catalog, add items to a list. */
 @Controller
@@ -42,7 +43,8 @@ public class ProductController extends BaseController {
             @RequestParam(name = "bestseller", required = false) String bestseller,
             @RequestParam(name = "sort", required = false, defaultValue = "rating") String sort,
             @RequestParam(name = "page", required = false, defaultValue = "1") int page,
-            HttpServletRequest request, Model model) throws SQLException {
+            @RequestParam(name = "list", required = false) String list,
+            HttpServletRequest request, HttpSession session, Model model) throws SQLException {
         ProductService.Filter f = new ProductService.Filter();
         f.q = q;
         f.categoryId = parseIntOrNull(category);
@@ -79,13 +81,43 @@ public class ProductController extends BaseController {
         if (page < pages) model.addAttribute("nextUrl", pageUrl(page + 1));
         model.addAttribute("catalogSize", String.format("%,d", products.productCount()));
 
-        addListChoices(model, lists.listsFor(me()), here(request));
+        addListChoices(model, lists, me(), targetList(session, list), result.rows, here(request));
         model.addAttribute("navBrowse", true);
         model.addAttribute("title", "Browse gifts");
         return "products";
     }
 
-    static void addListChoices(Model model, List<Map<String, Object>> myLists, String returnTo) {
+    /** Session key for the list the user last added to, so it stays preselected. */
+    static final String TARGET_LIST = "targetListId";
+
+    /** The list to add to: ?list= if given, else the one last used this session. */
+    static Integer targetList(HttpSession session, String listParam) {
+        Integer fromUrl = parseIntOrNull(listParam);
+        if (fromUrl != null) {
+            session.setAttribute(TARGET_LIST, fromUrl);
+            return fromUrl;
+        }
+        return (Integer) session.getAttribute(TARGET_LIST);
+    }
+
+    /**
+     * Fills the "Add to list" controls: the user's lists with the target list
+     * preselected, and an "already on your list" flag on each product.
+     */
+    static void addListChoices(Model model, ListService lists, int userId, Integer target,
+            List<Map<String, Object>> products, String returnTo) throws SQLException {
+        List<Map<String, Object>> myLists = lists.listsFor(userId);
+        Map<String, Object> chosen = null;
+        for (Map<String, Object> l : myLists) {
+            if (target != null && Fmt.num(l.get("w_id")) == target) chosen = l;
+        }
+        if (chosen == null && !myLists.isEmpty()) chosen = myLists.get(0);
+        if (chosen != null) {
+            chosen.put("selected", true);
+            java.util.Set<String> onList = lists.productIdsOn(Fmt.num(chosen.get("w_id")));
+            for (Map<String, Object> p : products) p.put("onList", onList.contains(p.get("p_id").toString()));
+            model.addAttribute("targetList", chosen);
+        }
         model.addAttribute("myLists", myLists);
         model.addAttribute("hasLists", !myLists.isEmpty());
         model.addAttribute("returnTo", returnTo);

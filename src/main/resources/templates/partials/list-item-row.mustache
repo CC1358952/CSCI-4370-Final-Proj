@@ -1,0 +1,26 @@
+            <div class="items-row" role="row" data-item-row="{{i_id}}">
+                <div class="items-product" role="cell">
+                    <img class="thumb thumb-sm thumb-img" src="{{img_url}}" alt="" loading="lazy">
+                    <div>
+                        <p class="items-title" title="{{p_name}}"><a href="{{p_url}}" target="_blank" rel="noopener">{{p_name}}</a></p>
+                        <p class="muted small">{{priceText}} · {{c_name}}</p>
+                    </div>
+                </div>
+                <form class="items-edit" action="/lists/{{w_id}}/items/{{i_id}}" method="post" id="edit-{{i_id}}" role="cell">
+                    <label class="sr-only" for="prio-{{i_id}}">Priority</label>
+                    <select id="prio-{{i_id}}" name="priority">
+                        <option value="must" {{#must}}selected{{/must}}>Must-have</option>
+                        <option value="nice" {{^must}}selected{{/must}}>Nice to have</option>
+                    </select>
+                </form>
+                <div role="cell">
+                    <label class="sr-only" for="note-{{i_id}}">Note</label>
+                    <input id="note-{{i_id}}" name="note" form="edit-{{i_id}}" value="{{note}}" maxlength="255" placeholder="Size, color, edition…">
+                </div>
+                <div class="items-actions" role="cell">
+                    <button class="btn btn-quiet btn-small" type="submit" form="edit-{{i_id}}">Save</button>
+                    <form action="/lists/{{w_id}}/items/{{i_id}}/delete" method="post" data-remove>
+                        <button class="btn btn-link btn-small" type="submit">Remove<span class="sr-only"> {{p_name}}</span></button>
+                    </form>
+                </div>
+            </div>

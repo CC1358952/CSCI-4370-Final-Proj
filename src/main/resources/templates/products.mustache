@@ -7,8 +7,16 @@
     <a class="btn btn-quiet" href="/finder">Describe it instead</a>
 </div>
 
+{{#targetList}}
+<div class="adding-to" role="note">
+    <span>Adding to <strong>{{w_name}}</strong>. Pick another list on any card to switch.</span>
+    <a class="btn btn-quiet btn-small" href="/lists?id={{w_id}}">Back to {{w_name}}</a>
+</div>
+{{/targetList}}
+
 <div class="layout-filters">
     <form class="panel filters stack" id="filters" method="get" action="/products" aria-label="Filter products">
+        {{#targetList}}<input type="hidden" name="list" value="{{w_id}}">{{/targetList}}
         <div class="field">
             <label for="q">Search</label>
             <input id="q" name="q" type="search" value="{{q}}" placeholder="Headphones, mug, board game">

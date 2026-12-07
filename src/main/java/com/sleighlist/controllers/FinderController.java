@@ -16,6 +16,7 @@ import com.sleighlist.services.ListService;
 import com.sleighlist.services.UserService;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 /** /finder: the AI gift finder. */
 @Controller
@@ -32,8 +33,10 @@ public class FinderController extends BaseController {
     }
 
     @GetMapping("/finder")
-    public String page(@RequestParam(name = "q", required = false) String q, HttpServletRequest request,
-            Model model) throws SQLException {
+    public String page(@RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "list", required = false) String list,
+            HttpServletRequest request, HttpSession session, Model model) throws SQLException {
+        Integer target = ProductController.targetList(session, list);
         if (q != null && !q.isBlank()) {
             String request_ = q.length() > 500 ? q.substring(0, 500) : q;
             FinderService.Reading r = finder.read(request_);
@@ -50,7 +53,7 @@ public class FinderController extends BaseController {
             model.addAttribute("products", results);
             model.addAttribute("noResults", results.isEmpty());
             model.addAttribute("browseUrl", browseUrl(r));
-            ProductController.addListChoices(model, lists.listsFor(me()), here(request));
+            ProductController.addListChoices(model, lists, me(), target, results, here(request));
         }
         model.addAttribute("navFinder", true);
         model.addAttribute("title", "Gift finder");

@@ -20,6 +20,12 @@
 {{^searched}}<p class="finder-empty muted">Try one of the examples above, or write your own. Mention interests, who it's for and a price.</p>{{/searched}}
 
 {{#searched}}
+{{#targetList}}
+<div class="adding-to" role="note">
+    <span>Adding to <strong>{{w_name}}</strong>. Pick another list on any card to switch.</span>
+    <a class="btn btn-quiet btn-small" href="/lists?id={{w_id}}">Back to {{w_name}}</a>
+</div>
+{{/targetList}}
 <div class="layout-aside layout-aside-left">
     <aside class="panel stack read">
         <h2 class="panel-title">How we read that</h2>
