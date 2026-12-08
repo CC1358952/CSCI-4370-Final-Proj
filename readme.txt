@@ -12,7 +12,12 @@ Aiden Mori-Lair
   - Gift finder AI integration (Google Gemini, with a built-in keyword parser as fallback).
 
 Joshua Lumogdang
-  - [to be filled in by Joshua]
+  - Backend Setup: Set up the Spring Boot/Maven project (pom.xml) and core backend structure.
+  - Database Connection: Configured the MySQL/JDBC DataSource in application.properties.
+  - Authentication & Security: Implemented signup, login, logout, and BCrypt password hashing.
+  - Route Protection: Built AuthInterceptor and WebConfig to restrict unauthenticated access.
+  - security.txt report
+  - Video: [to be filled in upon completion]
 
 Caleb Cort
   - [to be filled in by Caleb]
