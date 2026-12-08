@@ -1,7 +1,7 @@
 Sleigh List
-CSCI 4370 term project
+CSCI 4370 Term Project
 
-Group name: Sleigh List
+Group name: Sleigh List (ugrad - 3)
 
 Team members and contributions
 
@@ -18,7 +18,13 @@ Caleb Cort
   - [to be filled in by Caleb]
 
 Landon Plumlee
-  - [to be filled in by Landon]
+  - Project Brainstorming: Developing initial project outline and concept.
+  - Finding Dataset: Finding a relevant dataset on Kaggle to be used.
+  - Database Design: Design and normalize the database structure
+  - prelim and db_design reports
+  - Enforce Project Coherence and Consistency: Ensure proposed design changes don't break
+    other parts of the design, and remain possible.
+  - Video: [to be filled in upon completion]
 
 Jase
   - [to be filled in by Jase]
