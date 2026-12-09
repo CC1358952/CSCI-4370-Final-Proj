@@ -1,6 +1,3 @@
-perf.txt
-Sleigh List: indexes and their measured effect
-
 Setup: MySQL 8.4 in Docker, database csx370_sleigh_list fully loaded
 (product = 100,000 rows, category = 248 rows). Each query was run 11 times
 in one session with SET profiling = 1. The first run was a warm-up and was
@@ -8,13 +5,10 @@ dropped; the times below are the average of the other 10, taken from
 SHOW PROFILES. "Before" runs had none of the three indexes below; "after"
 runs had all three.
 
-
----------------------------------------------------------------------------
-INDEX 1
----------------------------------------------------------------------------
+Index 1
 create index idx_product_stars_price on product (stars desc, price asc);
 
-Affected query: default product browse, sorted by rating (URL: /products)
+Affected query is default product browse, sorted by rating
 
 SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name
 FROM product p JOIN category c ON c.c_id = p.c_id
@@ -25,18 +19,15 @@ LIMIT 24 OFFSET 0;
 Before: 65.71 ms   EXPLAIN: type=ALL, rows=101338, Using where; Using filesort
 After:   0.37 ms   EXPLAIN: type=index, key=idx_product_stars_price, rows=48
 
-Why: without the index MySQL reads and sorts every product to find the top 24.
+Why? Without the index MySQL reads and sorts every product to find the top 24.
 The index is already in (stars DESC, price ASC) order, so MySQL reads its first
 rows and stops once it has 24 that pass the price > 0 filter.
 
 
----------------------------------------------------------------------------
-INDEX 2
----------------------------------------------------------------------------
+Index 2
 create index idx_product_price on product (price);
 
 Affected query: product browse with a price filter, sorted by price
-(URL: /products?max=25&sort=price-asc)
 
 SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name
 FROM product p JOIN category c ON c.c_id = p.c_id
@@ -47,18 +38,15 @@ LIMIT 24 OFFSET 0;
 Before: 47.95 ms   EXPLAIN: type=ALL, rows=101338, Using where; Using filesort
 After:   0.21 ms   EXPLAIN: type=range, key=idx_product_price, Using index condition
 
-Why: the range scan starts at the lowest matching price and returns rows already
+Why? The range scan starts at the lowest matching price and returns rows already
 in price order, so there is no full scan and no sort. The same index serves the
 price range in the gift finder query (/finder).
 
 
----------------------------------------------------------------------------
 INDEX 3
----------------------------------------------------------------------------
 create fulltext index idx_product_name_ft on product (p_name);
 
-Affected query: keyword search on product titles (URL: /products?q=coffee+mug;
-the gift finder at /finder uses the same MATCH ... AGAINST on p_name)
+Affected query is the keyword search on product titles the gift finder at /finder uses the same MATCH ... AGAINST on p_name
 
 Before (no FULLTEXT index, so the search has to use LIKE):
 SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name
@@ -84,9 +72,8 @@ B-tree index, so it scans every title; the FULLTEXT index looks the words up
 directly.
 
 
----------------------------------------------------------------------------
+
 Summary
----------------------------------------------------------------------------
 Query                          Before      After     Speedup
 Browse by rating (/products)   65.71 ms    0.37 ms   ~178x
 Price filter + sort            47.95 ms    0.21 ms   ~228x
