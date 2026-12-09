@@ -1,80 +1,87 @@
-Setup: MySQL 8.4 in Docker, database csx370_sleigh_list fully loaded
-(product = 100,000 rows, category = 248 rows). Each query was run 11 times
-in one session with SET profiling = 1. The first run was a warm-up and was
-dropped; the times below are the average of the other 10, taken from
-SHOW PROFILES. "Before" runs had none of the three indexes below; "after"
-runs had all three.
-
-Index 1
+Setup: MySQL 8.4 running in Docker, with the csx370_sleigh_list database fully
+loaded (100,000 rows in product, 248 in category). I ran each query 11 times in
+one session with SET profiling = 1. The first run was a warm-up, so I dropped it,
+and each time below is the average of the other 10 from SHOW PROFILES. The
+"before" runs had none of the three indexes below, and the "after" runs had all
+three.
+ 
+ Index 1
+ 
 create index idx_product_stars_price on product (stars desc, price asc);
-
-Affected query is default product browse, sorted by rating
-
+ 
+This index speeds up the default product browse, which sorts by rating:
+ 
 SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name
 FROM product p JOIN category c ON c.c_id = p.c_id
 WHERE p.price > 0
 ORDER BY p.stars DESC, p.price ASC
 LIMIT 24 OFFSET 0;
-
-Before: 65.71 ms   EXPLAIN: type=ALL, rows=101338, Using where; Using filesort
-After:   0.37 ms   EXPLAIN: type=index, key=idx_product_stars_price, rows=48
-
-Why? Without the index MySQL reads and sorts every product to find the top 24.
-The index is already in (stars DESC, price ASC) order, so MySQL reads its first
-rows and stops once it has 24 that pass the price > 0 filter.
-
-
+ 
+Before: 65.71 ms
+After:   0.37 ms
+ 
+Without the index, MySQL has to read and sort every product just to find the top
+24. The index already keeps rows in (stars DESC, price ASC) order, so MySQL reads
+from the top and stops once it has 24 rows that pass the price > 0 filter.
+ 
+ 
 Index 2
+ 
 create index idx_product_price on product (price);
-
-Affected query: product browse with a price filter, sorted by price
-
+ 
+This one helps the product browse that filters by price and sorts by price:
+ 
 SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name
 FROM product p JOIN category c ON c.c_id = p.c_id
 WHERE p.price > 0 AND p.price <= 25
 ORDER BY p.price ASC
 LIMIT 24 OFFSET 0;
-
-Before: 47.95 ms   EXPLAIN: type=ALL, rows=101338, Using where; Using filesort
-After:   0.21 ms   EXPLAIN: type=range, key=idx_product_price, Using index condition
-
-Why? The range scan starts at the lowest matching price and returns rows already
-in price order, so there is no full scan and no sort. The same index serves the
-price range in the gift finder query (/finder).
-
-
-INDEX 3
+ 
+Before: 47.95 ms
+After:   0.21 ms
+ 
+With the index, MySQL starts a range scan at the lowest matching price, and the
+rows come back already in price order. That removes both the full scan and the
+sort. The gift finder (/finder) uses the same index for its price range.
+ 
+ 
+Index 3
+ 
 create fulltext index idx_product_name_ft on product (p_name);
-
-Affected query is the keyword search on product titles the gift finder at /finder uses the same MATCH ... AGAINST on p_name
-
-Before (no FULLTEXT index, so the search has to use LIKE):
+ 
+This index is for the keyword search on product titles. The gift finder at
+/finder runs the same MATCH ... AGAINST on p_name.
+ 
+Without a FULLTEXT index, the search has to fall back on LIKE:
+ 
 SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name
 FROM product p JOIN category c ON c.c_id = p.c_id
 WHERE p.price > 0 AND p.p_name LIKE '%coffee%' AND p.p_name LIKE '%mug%'
 ORDER BY p.stars DESC, p.price ASC
 LIMIT 24 OFFSET 0;
-
-After (the query the app runs; the extra MATCH in the SELECT ranks titles
-containing the exact phrase first):
+ 
+With the index, the app runs the query below. The extra MATCH in the SELECT puts
+titles containing the exact phrase at the top:
+ 
 SELECT p.p_id, p.p_name, p.img_url, p.p_url, p.price, p.stars, p.bestseller, c.c_name,
        MATCH(p.p_name) AGAINST ('coffee* mug* "coffee mug"' IN BOOLEAN MODE) AS score
 FROM product p JOIN category c ON c.c_id = p.c_id
 WHERE p.price > 0 AND MATCH(p.p_name) AGAINST ('+coffee* +mug*' IN BOOLEAN MODE)
 ORDER BY score DESC, p.stars DESC, p.price ASC
 LIMIT 24 OFFSET 0;
-
-Before: 67.30 ms   EXPLAIN: type=ALL, rows=101338, Using where; Using filesort
-After:   1.52 ms   EXPLAIN: type=fulltext, key=idx_product_name_ft
-
-Both versions return the same 53 products. A leading-wildcard LIKE can't use a
-B-tree index, so it scans every title; the FULLTEXT index looks the words up
-directly.
-
-
-
+ 
+Before: 67.30 ms
+After:   1.52 ms
+ 
+Both versions return the same 53 products. A LIKE that starts with a wildcard
+can't use a B-tree index, so MySQL has to scan every title. The FULLTEXT index
+finds the words directly.
+ 
+ 
 Summary
+ 
 Query                          Before      After     Speedup
 Browse by rating (/products)   65.71 ms    0.37 ms   ~178x
 Price filter + sort            47.95 ms    0.21 ms   ~228x
 Keyword search (coffee mug)    67.30 ms    1.52 ms   ~44x
+ 
