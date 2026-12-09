@@ -94,6 +94,7 @@ public class FinderController extends BaseController {
         return "finder";
     }
 
+
     private static String clip(String s, int max) {
         if (s == null) return "";
         s = s.trim();
