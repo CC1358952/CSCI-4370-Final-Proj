@@ -9,7 +9,7 @@ Aiden Mori-Lair
   - Frontend design: every page layout, the CSS design system and client-side JavaScript.
   - Connected the frontend to the backend: Mustache templates, the page controllers and
     services for groups, lists, claims, budget, Secret Santa and the AI gift finder.
-  - Gift finder AI integration (Google Gemini, with a built-in keyword parser as fallback).
+  - Gift finder AI integration (Google Gemini reads your answers and curates the top picks).
 
 Joshua Lumogdang
   - Backend Setup: Set up the Spring Boot/Maven project (pom.xml) and core backend structure.
@@ -67,7 +67,7 @@ Technologies
   - Jackson (JSON for the Gemini API), bundled with spring-boot-starter-web
   - MySQL 8.4 in Docker, MySQL Connector/J, plain JDBC with PreparedStatement
   - Maven
-  - Google Gemini API (optional, called with Java's built-in java.net.http.HttpClient)
+  - Google Gemini API (Interactions API, gemini-3.1-flash-lite with backup models, called with Java's built-in java.net.http.HttpClient)
   - HTML, CSS and vanilla JavaScript; Plus Jakarta Sans from Google Fonts
   - Python and pandas (data/Data Preprocessing.ipynb) to prepare the product CSV
   No third-party libraries beyond Spring Boot and the Project 2 starter dependencies.
@@ -102,9 +102,9 @@ How to set up and run
        docker exec -i sleighlist-mysql mysql -uroot -pmysqlpass < ddl.sql
        docker exec -i sleighlist-mysql mysql -uroot -pmysqlpass < data.sql
 
-  4. Optional: enable Gemini for the gift finder.
+  4. Enable Gemini for the gift finder (required for /finder).
        cp .env.example .env     then set GEMINI_API_KEY in .env
-     Without a key the finder still works using its built-in keyword parser.
+     The gift finder needs a Gemini key; without one it shows an error.
 
   5. Build and run (from the project root):
        mvn clean package

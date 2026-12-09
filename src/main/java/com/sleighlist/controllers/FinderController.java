@@ -34,30 +34,70 @@ public class FinderController extends BaseController {
 
     @GetMapping("/finder")
     public String page(@RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "who", required = false) String who,
+            @RequestParam(name = "likes", required = false) String likes,
+            @RequestParam(name = "prefs", required = false) String prefs,
+            @RequestParam(name = "budget", required = false) String budget,
             @RequestParam(name = "list", required = false) String list,
             HttpServletRequest request, HttpSession session, Model model) throws SQLException {
         Integer target = ProductController.targetList(session, list);
-        if (q != null && !q.isBlank()) {
-            String request_ = q.length() > 500 ? q.substring(0, 500) : q;
-            FinderService.Reading r = finder.read(request_);
-            List<Map<String, Object>> results = finder.search(r);
-            model.addAttribute("q", q);
+        who = clip(who, 80);
+        likes = clip(likes, 500);
+        prefs = clip(prefs, 300);
+        budget = clip(budget, 10);
+        model.addAttribute("who", who);
+        model.addAttribute("prefs", prefs);
+        model.addAttribute("budget", budget);
+
+        // The questions build one request. An older ?q= link still works as the interests.
+        if (likes.isEmpty()) likes = clip(q, 500);
+        model.addAttribute("likes", likes);
+        if (!likes.isEmpty()) {
+            String max = budget.replaceAll("[^0-9.]", "");
+            StringBuilder full = new StringBuilder();
+            if (!who.isEmpty()) full.append("Shopping for: ").append(who).append('\n');
+            full.append("What they like: ").append(likes).append('\n');
+            if (!prefs.isEmpty()) full.append("Preferences: ").append(prefs).append('\n');
+            if (!max.isEmpty()) full.append("Budget: up to $").append(max).append('\n');
+
             model.addAttribute("searched", true);
-            model.addAttribute("reading", r);
-            model.addAttribute("categories", r.categories);
-            model.addAttribute("keywords", r.keywords);
-            model.addAttribute("hasCategories", !r.categories.isEmpty());
-            model.addAttribute("hasKeywords", !r.keywords.isEmpty());
-            model.addAttribute("priceRange", priceRange(r));
-            model.addAttribute("source", r.source);
-            model.addAttribute("products", results);
-            model.addAttribute("noResults", results.isEmpty());
-            model.addAttribute("browseUrl", browseUrl(r));
-            ProductController.addListChoices(model, lists, me(), target, results, here(request));
+            try {
+                FinderService.Reading r = finder.read(full.toString());
+                List<Map<String, Object>> results = finder.search(r);
+                List<Map<String, Object>> picks = finder.curate(full.toString(), results);
+                List<Map<String, Object>> others = new java.util.ArrayList<>(results);
+                others.removeAll(picks);
+
+                model.addAttribute("reading", r);
+                model.addAttribute("categories", r.categories);
+                model.addAttribute("keywords", r.keywords);
+                model.addAttribute("hasCategories", !r.categories.isEmpty());
+                model.addAttribute("hasKeywords", !r.keywords.isEmpty());
+                model.addAttribute("priceRange", priceRange(r));
+                model.addAttribute("source", r.source);
+                model.addAttribute("forWhom", who.isEmpty() ? "them" : who);
+                model.addAttribute("picks", picks);
+                model.addAttribute("hasPicks", !picks.isEmpty());
+                model.addAttribute("others", others);
+                model.addAttribute("hasOthers", !others.isEmpty());
+                model.addAttribute("noResults", results.isEmpty());
+                model.addAttribute("browseUrl", browseUrl(r));
+                ProductController.addListChoices(model, lists, me(), target, results, here(request));
+            } catch (FinderService.AiUnavailableException e) {
+                System.err.println("AI gift finder unavailable: " + e.getMessage()
+                        + (e.getCause() == null ? "" : " (" + e.getCause().getMessage() + ")"));
+                model.addAttribute("aiError", true);
+            }
         }
         model.addAttribute("navFinder", true);
         model.addAttribute("title", "Gift finder");
         return "finder";
+    }
+
+    private static String clip(String s, int max) {
+        if (s == null) return "";
+        s = s.trim();
+        return s.length() > max ? s.substring(0, max) : s;
     }
 
     private static String priceRange(FinderService.Reading r) {

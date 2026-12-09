@@ -1,10 +1,10 @@
--- Create the database.
+-- create the database
 create database if not exists csx370_sleigh_list;
 
--- Use the created database.
+-- use the created database
 use csx370_sleigh_list;
 
--- Create the user table.
+-- create the user table
 create table if not exists user (
     u_id int auto_increment,
     u_name varchar(30) not null,
@@ -19,6 +19,7 @@ create table if not exists user (
     constraint l_name_min_length check (char_length(trim(l_name)) >= 2)
 );
 
+-- the giftgroup table represents a group of users participating in a gift exchange and each group has a unique code
 create table if not exists giftgroup (
     g_id int auto_increment,
     g_name varchar(30) not null,
@@ -29,6 +30,7 @@ create table if not exists giftgroup (
     constraint g_name_min_length check (char_length(trim(g_name)) >= 2)
 );
 
+-- the user group is a many-to-many relationship betwwen the users and the gift group
 create table if not exists user_group (
     u_id int not null,
     g_id int not null,
@@ -37,6 +39,7 @@ create table if not exists user_group (
     foreign key (g_id) references giftgroup(g_id) on delete cascade
 );
 
+-- the exclude table represents pairs of users who cannot be matched together in a gift exchange
 create table if not exists exclude (
     e_id int auto_increment,
     g_id int not null,
@@ -50,17 +53,21 @@ create table if not exists exclude (
     foreign key (user_b) references user(u_id) on delete cascade
 );
 
+-- the pair table represents the matched pairs of users in a gift exchange
 create table if not exists pair (
     pair_id int auto_increment,
     g_id int not null,
     giver int not null,
     receiver int not null,
+    unique(g_id, giver),
+    unique(g_id, receiver),
     primary key (pair_id),
     foreign key (g_id) references giftgroup(g_id) on delete cascade,
     foreign key (giver) references user(u_id) on delete cascade,
     foreign key (receiver) references user(u_id) on delete cascade
 );
 
+-- the wishlist table represents a user's wishlist of items they would like to receive as gifts
 create table if not exists wishlist (
     w_id int auto_increment,
     w_name varchar(30) not null,
@@ -71,6 +78,7 @@ create table if not exists wishlist (
     foreign key (g_id) references giftgroup(g_id) on delete cascade
 );
 
+-- following tables are for the product catalog and wishlist items
 create table if not exists category (
     c_id int auto_increment,
     c_name varchar(255) not null,
@@ -78,6 +86,7 @@ create table if not exists category (
     unique (c_name)
 );
 
+-- the product table represnets a product in the catalog whcih acn be added to a user's wishlist
 create table if not exists product (
     p_id varchar(10),
     p_name varchar(255) not null,
@@ -91,6 +100,7 @@ create table if not exists product (
     foreign key (c_id) references category(c_id) on delete cascade
 );
 
+-- the item table represents an item on a user's wishlist, which is a product that the user would like to receive as a gift
 create table if not exists item (
     i_id int auto_increment,
     p_id varchar(10) not null,
@@ -103,6 +113,7 @@ create table if not exists item (
     constraint item_priority_range check (priority >= 0 and priority <= 1)
 );
 
+-- the gift table represents a gift that has been purchased for a user, which is an item that has been bought by another user
 create table if not exists gift (
     i_id int not null,
     giver int not null,
@@ -112,15 +123,12 @@ create table if not exists gift (
     foreign key (giver) references user(u_id) on delete cascade
 );
 
--- Indexes. See perf.txt for the queries they speed up and the measured timings.
-
--- Default product browse sort (/products): ORDER BY stars DESC, price ASC with LIMIT
--- reads the first rows of this index instead of sorting all 100,000 products.
+-- the following indexes are for the product catalog and wishlist items
 create index idx_product_stars_price on product (stars desc, price asc);
 
--- Price-sorted browse and price-range filters (/products, /finder).
+-- Price sorted browse and price-range filters
 create index idx_product_price on product (price);
 
--- Keyword search on product titles (/products?q=..., /finder) with MATCH ... AGAINST.
+-- Keyword search on product titles
 create fulltext index idx_product_name_ft on product (p_name);
 

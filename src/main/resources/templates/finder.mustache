@@ -1,25 +1,67 @@
 {{> partials/header}}
 <div class="page-head">
     <div>
-        <h1>Gift finder</h1>
-        <p class="lede">Describe the person and your budget. AI turns it into a search of our product catalog.</p>
+        <h1>AI gift finder</h1>
+        <p class="lede">Tell us about them. AI reads your answers, searches 100,000 products and curates the top picks.</p>
     </div>
 </div>
 
-<form class="finder panel" method="get" action="/finder">
-    <label for="finder-q" class="finder-label">Who are you shopping for?</label>
-    <textarea id="finder-q" name="q" rows="3" maxlength="500" placeholder="My dad likes fishing and grilling, around $50" required>{{q}}</textarea>
+<form class="finder panel" method="get" action="/finder" data-finder>
+    {{#targetList}}<input type="hidden" name="list" value="{{w_id}}">{{/targetList}}
+    <div class="finder-row">
+        <div class="field">
+            <label for="finder-who">Who's it for?</label>
+            <input id="finder-who" name="who" type="text" maxlength="80" value="{{who}}" placeholder="My dad" autocomplete="off">
+        </div>
+        <div class="field finder-budget">
+            <label for="finder-budget">Budget</label>
+            <div class="money-input">
+                <span aria-hidden="true">$</span>
+                <input id="finder-budget" name="budget" type="number" min="1" step="1" inputmode="numeric" value="{{budget}}" placeholder="40">
+            </div>
+        </div>
+    </div>
+    <div class="field">
+        <label for="finder-q" class="finder-label">Describe what they like</label>
+        <textarea id="finder-q" name="likes" rows="3" maxlength="500" placeholder="Coffee, camping, getting up early to watch the sunrise" required>{{likes}}</textarea>
+        <p class="hint">Hobbies, interests, things they're always talking about.</p>
+    </div>
+    <div class="field">
+        <label for="finder-prefs">Any preferences? <span class="muted">(optional)</span></label>
+        <textarea id="finder-prefs" name="prefs" rows="2" maxlength="300" placeholder="Practical over decorative. Nothing to wear. Loves the color green.">{{prefs}}</textarea>
+        <p class="hint">Things to avoid, style, sizes, anything they already have.</p>
+    </div>
     <div class="finder-foot">
         <div class="examples" aria-label="Examples">
-            <button class="example" type="button" data-example="My dad likes fishing and grilling, around $50">My dad likes fishing and grilling, around $50</button><button class="example" type="button" data-example="Cozy gift for my sister who&#39;s always cold, under $40">Cozy gift for my sister who&#39;s always cold, under $40</button><button class="example" type="button" data-example="Board game for roommates who love strategy">Board game for roommates who love strategy</button><button class="example" type="button" data-example="Something for a coffee snob, $100 max">Something for a coffee snob, $100 max</button>
+            <button class="example" type="button" data-who="My dad" data-likes="Coffee and camping, up before sunrise" data-prefs="Practical, nothing fragile" data-budget="40">Dad: coffee and camping, $40</button><button class="example" type="button" data-who="My sister" data-likes="Reading in bed, always cold, loves tea" data-prefs="Cozy, no clothing sizes" data-budget="35">Sister: cozy reader, $35</button><button class="example" type="button" data-who="My roommates" data-likes="Strategy board games and game nights" data-prefs="Something we can all play together" data-budget="50">Roommates: game night, $50</button>
         </div>
-        <button class="btn" type="submit">Find gifts</button>
+        <button class="btn btn-ai" type="submit"><span aria-hidden="true">&#10022;</span> Curate gifts</button>
+    </div>
+
+    <div class="ai-loading" data-ai-loading role="status" aria-live="polite" hidden>
+        <div class="ai-loading-head">
+            <span class="ai-spark" aria-hidden="true">&#10022;</span>
+            <p class="ai-loading-title" data-ai-title>Curating gifts&hellip;</p>
+        </div>
+        <div class="ai-bar" aria-hidden="true"><span></span></div>
+        <ol class="ai-steps">
+            <li data-ai-step>Reading what they like</li>
+            <li data-ai-step>Searching 100,000 products</li>
+            <li data-ai-step>Picking the top choices</li>
+        </ol>
     </div>
 </form>
 
-{{^searched}}<p class="finder-empty muted">Try one of the examples above, or write your own. Mention interests, who it's for and a price.</p>{{/searched}}
+{{^searched}}<p class="finder-empty muted">Try an example above, or describe someone you're shopping for.</p>{{/searched}}
 
 {{#searched}}
+{{#aiError}}
+<div class="panel ai-error" role="alert">
+    <h2 class="panel-title"><span aria-hidden="true">&#10022;</span> The AI couldn't curate gifts right now</h2>
+    <p class="muted">Gemini didn't answer. Check your connection and try again in a moment.</p>
+</div>
+{{/aiError}}
+{{^aiError}}
 {{#targetList}}
 <div class="adding-to" role="note">
     <span>Adding to <strong>{{w_name}}</strong>. Pick another list on any card to switch.</span>
@@ -28,7 +70,7 @@
 {{/targetList}}
 <div class="layout-aside layout-aside-left">
     <aside class="panel stack read">
-        <h2 class="panel-title">How we read that</h2>
+        <h2 class="panel-title">How AI read your answers</h2>
         {{#hasCategories}}
         <div>
             <p class="small muted">Categories</p>
@@ -48,13 +90,28 @@
         <p class="small muted">Read by: {{source}}</p>
         <a class="btn btn-quiet btn-small" href="{{browseUrl}}">Adjust these filters</a>
     </aside>
-    <section aria-labelledby="finder-results">
-        <h2 id="finder-results" class="results-count">Gifts that match</h2>
-        {{#noResults}}<div class="panel"><p class="muted">No matches. Try different interests or a wider price range.</p></div>{{/noResults}}
-        <div class="product-grid">
-            {{#products}}{{> partials/product-card}}{{/products}}
-        </div>
-    </section>
+    <div class="stack-lg">
+        <section class="ai-picks" aria-labelledby="finder-results">
+            <div class="ai-picks-head">
+                <span class="ai-badge"><span aria-hidden="true">&#10022;</span> AI curated</span>
+                <h2 id="finder-results" class="results-count">Top picks for {{forWhom}}</h2>
+            </div>
+            {{#noResults}}<div class="panel"><p class="muted">No matches. Try different interests or a bigger budget.</p></div>{{/noResults}}
+            {{^noResults}}{{^hasPicks}}<div class="panel"><p class="muted">The AI didn't find a strong fit among these matches. Try describing them a little differently.</p></div>{{/hasPicks}}{{/noResults}}
+            <div class="product-grid">
+                {{#picks}}{{> partials/product-card}}{{/picks}}
+            </div>
+        </section>
+        {{#hasOthers}}
+        <section aria-labelledby="finder-more">
+            <h2 id="finder-more" class="results-count">More matches</h2>
+            <div class="product-grid">
+                {{#others}}{{> partials/product-card}}{{/others}}
+            </div>
+        </section>
+        {{/hasOthers}}
+    </div>
 </div>
+{{/aiError}}
 {{/searched}}
 {{> partials/footer}}
