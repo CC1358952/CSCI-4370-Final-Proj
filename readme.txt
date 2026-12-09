@@ -10,6 +10,7 @@ Aiden Mori-Lair
   - Connected the frontend to the backend: Mustache templates, the page controllers and
     services for groups, lists, claims, budget, Secret Santa and the AI gift finder.
   - Gift finder AI integration (Google Gemini reads your answers and curates the top picks).
+  - Video: Cover the entire frontend and functionality, perf.txt / indexing, and associated files and how they work with the frontend.
 
 Joshua Lumogdang
   - Backend Setup: Set up the Spring Boot/Maven project (pom.xml) and core backend structure.
@@ -86,8 +87,6 @@ Test accounts (from data.sql)
   olivia.chen   / password
   ethan.brooks  / password
   maya.patel    / password
-  (all 40 demo users have the password "password")
-
 
 How to set up and run
   1. Start MySQL 8.4 in Docker (the class instance on port 33306 works too):
