@@ -250,7 +250,11 @@ public class ListController extends BaseController {
             model.addAttribute("hasOthers", !others.isEmpty());
         }
         model.addAttribute("navGroups", true);
-        model.addAttribute("title", list.get("f_name") + "'s " + list.get("w_name"));
+        // List names often already start with the owner's name ("Olivia's Cozy Coffee Finds").
+        String owner = String.valueOf(list.get("f_name")), name = String.valueOf(list.get("w_name"));
+        String listTitle = name.toLowerCase().startsWith(owner.toLowerCase() + "'s") ? name : owner + "'s " + name;
+        model.addAttribute("listTitle", listTitle);
+        model.addAttribute("title", listTitle);
         return "friend-list";
     }
 
