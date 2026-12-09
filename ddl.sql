@@ -55,6 +55,8 @@ create table if not exists pair (
     g_id int not null,
     giver int not null,
     receiver int not null,
+    unique(g_id, giver),
+    unique(g_id, receiver),
     primary key (pair_id),
     foreign key (g_id) references giftgroup(g_id) on delete cascade,
     foreign key (giver) references user(u_id) on delete cascade,
