@@ -18,7 +18,8 @@ Joshua Lumogdang
   - Authentication & Security: Implemented signup, login, logout, and BCrypt password hashing.
   - Route Protection: Built AuthInterceptor and WebConfig to restrict unauthenticated access.
   - security.txt report
-  - Video: [to be filled in upon completion]
+  - Video: Recorded project intro, build/startup steps, login/registration flow, and security walkthrough.
+  - AI Usage: Utilized AI tools (Gemini) for project planning, organization, and troubleshooting.
 
 Caleb Cort
   - SQL Queries: Wrote and tested the SQL queries needed for features in queries.sql including the necessary complex queries with JOINS and aggregates
