@@ -55,6 +55,13 @@
 {{^searched}}<p class="finder-empty muted">Try an example above, or describe someone you're shopping for.</p>{{/searched}}
 
 {{#searched}}
+{{#aiError}}
+<div class="panel ai-error" role="alert">
+    <h2 class="panel-title"><span aria-hidden="true">&#10022;</span> The AI couldn't curate gifts right now</h2>
+    <p class="muted">Gemini didn't answer. Check your connection and try again in a moment.</p>
+</div>
+{{/aiError}}
+{{^aiError}}
 {{#targetList}}
 <div class="adding-to" role="note">
     <span>Adding to <strong>{{w_name}}</strong>. Pick another list on any card to switch.</span>
@@ -86,10 +93,11 @@
     <div class="stack-lg">
         <section class="ai-picks" aria-labelledby="finder-results">
             <div class="ai-picks-head">
-                {{#curated}}<span class="ai-badge"><span aria-hidden="true">&#10022;</span> AI curated</span>{{/curated}}
-                <h2 id="finder-results" class="results-count">{{#curated}}Top picks for {{forWhom}}{{/curated}}{{^curated}}Top matches{{/curated}}</h2>
+                <span class="ai-badge"><span aria-hidden="true">&#10022;</span> AI curated</span>
+                <h2 id="finder-results" class="results-count">Top picks for {{forWhom}}</h2>
             </div>
             {{#noResults}}<div class="panel"><p class="muted">No matches. Try different interests or a bigger budget.</p></div>{{/noResults}}
+            {{^noResults}}{{^hasPicks}}<div class="panel"><p class="muted">The AI didn't find a strong fit among these matches. Try describing them a little differently.</p></div>{{/hasPicks}}{{/noResults}}
             <div class="product-grid">
                 {{#picks}}{{> partials/product-card}}{{/picks}}
             </div>
@@ -104,5 +112,6 @@
         {{/hasOthers}}
     </div>
 </div>
+{{/aiError}}
 {{/searched}}
 {{> partials/footer}}

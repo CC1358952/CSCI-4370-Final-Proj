@@ -900,6 +900,9 @@ a.who:hover { color: var(--cranberry); }
 }
 .pick-reason span { color: #7B2A6E; margin-right: 4px; }
 
+.ai-error { border-color: #E5BCC3; }
+.ai-error .panel-title span { color: #7B2A6E; margin-right: 4px; }
+
 @media (max-width: 640px) {
     .finder-row { grid-template-columns: 1fr; }
 }
