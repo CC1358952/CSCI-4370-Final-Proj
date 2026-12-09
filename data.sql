@@ -220,7 +220,7 @@ insert into `pair` (pair_id, g_id, giver, receiver) values
   (7, 1, 6, 10),
   (8, 1, 9, 3),
   (9, 1, 1, 5),
-  (10, 1, 8, 10);
+  (10, 1, 8, 7);
 
 -- Group 2 Assignments
 Insert into `pair` (pair_id, g_id, giver, receiver) values
@@ -311,7 +311,6 @@ Insert into `pair` (pair_id, g_id, giver, receiver) values
   (77, 8, 18, 26),
   (78, 8, 1, 30),
   (79, 8, 5, 34),
-  (80, 8, 34, 38),
   (81, 8, 14, 18),
   (82, 8, 30, 1),
   (83, 8, 38, 22),
