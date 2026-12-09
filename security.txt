@@ -1,9 +1,40 @@
-The app never stores passwords in plain text. UserService hashes them with BCryptPasswordEncoder from Spring Security Crypto, the same library the Project 2 starter code uses. When someone registers, the app calls passwordEncoder.encode(password) and saves only the result in user.password, a VARCHAR(255) column.
+The app never stores passwords in plain text. UserService hashes them
+with BCryptPasswordEncoder from Spring Security Crypto, the same library
+the Project 2 starter code uses. When someone registers, the app calls
+passwordEncoder.encode(password) and saves only the result in
+user.password, a VARCHAR(255) column.
 
-Bcrypt generates a new 16-byte salt for every password and stores it inside the hash string, which looks like $2a$10$<22-char salt><31-char hash>. Two users with the same password end up with different hashes, so precomputed rainbow tables don't help an attacker. We use a cost factor of 10 (2^10 key-expansion rounds), which slows hashing down on purpose and makes guessing passwords from a stolen database expensive. The cost is stored in the hash too, so we can raise it later without breaking existing accounts.
+Bcrypt generates a new 16-byte salt for every password and stores it
+inside the hash string, which looks like:
 
-At login, the app looks up the username with a prepared statement and passes the typed password and the stored hash to passwordEncoder.matches. That method hashes the input again with the stored salt and cost and compares the result to the stored hash. A wrong username and a wrong password return the same error message.
+    $2a$10$<22-char salt><31-char hash>
 
-A few other checks back this up. RegistrationController checks on the server that the password is at least 8 characters and matches the repeat field. Every SQL statement is a JDBC PreparedStatement with bound parameters, so nothing typed into the username or password field can inject SQL. The logged-in user lives in a session-scoped bean on the server. The session id is sent only in a cookie (server.servlet.session.tracking-modes = cookie), never in a URL, and a session expires after 30 idle minutes. AuthInterceptor redirects anyone who isn't logged in to the login page, except on the login and register pages and for static assets.
+Two users with the same password end up with different hashes, so
+precomputed rainbow tables don't help an attacker. We use a cost factor
+of 10 (2^10 key-expansion rounds), which slows hashing down on purpose
+and makes guessing passwords from a stolen database expensive. The cost
+is stored in the hash too, so we can raise it later without breaking
+existing accounts.
 
-The demo users seeded in data.sql have bcrypt hashes as well ($2y$ prefix, cost 10). They all share the password "password".
+At login, the app looks up the username with a prepared statement and
+passes the typed password and the stored hash to
+passwordEncoder.matches. That method hashes the input again with the
+stored salt and cost and compares the result to the stored hash. A
+wrong username and a wrong password return the same error message.
+
+A few other checks back this up:
+
+  - RegistrationController checks on the server that the password is
+    at least 8 characters and matches the repeat field.
+  - Every SQL statement is a JDBC PreparedStatement with bound
+    parameters, so nothing typed into the username or password field
+    can inject SQL.
+  - The logged-in user lives in a session-scoped bean on the server.
+  - The session id is sent only in a cookie
+    (server.servlet.session.tracking-modes = cookie), never in a URL,
+    and a session expires after 30 idle minutes.
+  - AuthInterceptor redirects anyone who isn't logged in to the login
+    page, except on the login and register pages and for static
+    assets.
+
+The demo users seeded in data.sql have bcrypt hashes as well
