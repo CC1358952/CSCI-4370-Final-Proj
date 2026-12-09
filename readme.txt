@@ -128,6 +128,6 @@ Files
 
 AI use disclosure  
     - the frontend helped with Mustache templates, CSS and JavaScript and teaching for frontend
-    - the Gemini gift finder integration and is also 
+    - the Gemini gift finder integration and is also part of the project
     - used it for connecting the backend to the frontend
 
