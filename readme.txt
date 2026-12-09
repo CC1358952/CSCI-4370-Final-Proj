@@ -64,7 +64,7 @@ Technologies
   - Jackson (JSON for the Gemini API), bundled with spring-boot-starter-web
   - MySQL 8.4 in Docker, MySQL Connector/J, plain JDBC with PreparedStatement
   - Maven
-  - Google Gemini API (Interactions API, gemini-3.5-flash-lite, called with Java's built-in java.net.http.HttpClient)
+  - Google Gemini API (Interactions API, gemini-3.1-flash-lite with backup models, called with Java's built-in java.net.http.HttpClient)
   - HTML, CSS and vanilla JavaScript; Plus Jakarta Sans from Google Fonts
   - Python and pandas (data/Data Preprocessing.ipynb) to prepare the product CSV
   No third-party libraries beyond Spring Boot and the Project 2 starter dependencies.

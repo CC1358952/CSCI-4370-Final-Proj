@@ -39,15 +39,22 @@ public class FinderService {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final String apiKey;
     private final String model;
+    /** Models to try, in order: the configured one first, then backups for when Google is busy. */
+    private final List<String> models = new ArrayList<>();
+    /** The model that answered the last call (shown on the page as "Read by"). */
+    private final ThreadLocal<String> answeredBy = new ThreadLocal<>();
 
     @Autowired
     public FinderService(Db db, ProductService products,
             @Value("${GEMINI_API_KEY:}") String apiKey,
-            @Value("${GEMINI_MODEL:gemini-3.5-flash-lite}") String model) {
+            @Value("${GEMINI_MODEL:gemini-3.1-flash-lite}") String model) {
         this.db = db;
         this.products = products;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
-        this.model = model;
+        this.model = model == null || model.isBlank() ? "gemini-3.1-flash-lite" : model.trim();
+        for (String m : List.of(this.model, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash")) {
+            if (!models.contains(m)) models.add(m);
+        }
     }
 
     /** How the request was understood. */
@@ -151,7 +158,7 @@ public class FinderService {
         JsonNode answer = callGemini(prompt);
 
         Reading r = new Reading();
-        r.source = "Gemini (" + model + ")";
+        r.source = "Gemini (" + answeredBy.get() + ")";
         for (JsonNode n : answer.path("categories")) {
             for (Map<String, Object> c : categories) {
                 if (c.get("c_name").toString().equalsIgnoreCase(n.asText().trim()) && !r.categories.contains(c)) {
@@ -212,22 +219,47 @@ public class FinderService {
     /**
      * Sends one prompt to Gemini through the Interactions API and returns the
      * JSON object in its answer. (New Gemini accounts can't use the older
-     * generateContent endpoint.)
+     * generateContent endpoint.) Google sometimes answers "busy" (HTTP 503) or
+     * takes too long, so each model in the list gets a turn before giving up.
      */
     private JsonNode callGemini(String prompt) throws Exception {
+        Exception last = null;
+        for (String m : models) {
+            try {
+                JsonNode answer = callModel(m, prompt);
+                answeredBy.set(m);
+                return answer;
+            } catch (java.net.http.HttpTimeoutException | BusyException e) {
+                last = e;
+                System.err.println("Gemini " + m + " busy or slow (" + e.getMessage() + "), trying the next model");
+            }
+        }
+        throw last;
+    }
+
+    /** Google is busy or rate-limiting: worth trying another model. */
+    private static class BusyException extends Exception {
+        BusyException(String message) {
+            super(message);
+        }
+    }
+
+    private JsonNode callModel(String m, String prompt) throws Exception {
         ObjectNode body = json.createObjectNode();
-        body.put("model", model);
+        body.put("model", m);
         body.put("input", prompt);
 
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/interactions"))
-                .timeout(Duration.ofSeconds(30))
+                .timeout(Duration.ofSeconds(15))
                 .header("Content-Type", "application/json")
                 .header("x-goog-api-key", apiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
                 .build();
         HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() != 200) throw new IllegalStateException("HTTP " + res.statusCode());
+        int status = res.statusCode();
+        if (status == 429 || status == 500 || status == 503 || status == 504) throw new BusyException("HTTP " + status);
+        if (status != 200) throw new IllegalStateException("HTTP " + status);
 
         StringBuilder text = new StringBuilder();
         for (JsonNode step : json.readTree(res.body()).path("steps")) {
@@ -238,7 +270,7 @@ public class FinderService {
         }
         // The answer is asked for as JSON; take the object even if it comes in a code fence.
         int start = text.indexOf("{"), end = text.lastIndexOf("}");
-        if (start < 0 || end < start) throw new IllegalStateException("no JSON in Gemini's answer");
+        if (start < 0 || end < start) throw new BusyException("no JSON in the answer");
         return json.readTree(text.substring(start, end + 1));
     }
 
