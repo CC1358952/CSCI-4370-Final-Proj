@@ -124,3 +124,10 @@ Files
   datasource.txt              Where the data came from
   data/                       Product CSVs and the preprocessing notebook
   src/                        Spring Boot application
+
+
+AI use disclosure  
+    - the frontend helped with Mustache templates, CSS and JavaScript and teaching for frontend
+    - the Gemini gift finder integration and is also 
+    - used it for connecting the backend to the frontend
+
