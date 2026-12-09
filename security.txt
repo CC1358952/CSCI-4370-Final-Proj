@@ -1,37 +1,9 @@
-security.txt
-How Sleigh List stores and checks passwords
+The app never stores passwords in plain text. UserService hashes them with BCryptPasswordEncoder from Spring Security Crypto, the same library the Project 2 starter code uses. When someone registers, the app calls passwordEncoder.encode(password) and saves only the result in user.password, a VARCHAR(255) column.
 
-1. Passwords are hashed with bcrypt and never stored in plain text.
-   UserService uses BCryptPasswordEncoder from Spring Security Crypto (the same
-   library as the Project 2 starter code). At registration the app calls
-   passwordEncoder.encode(password) and stores only the result in
-   user.password (VARCHAR(255)).
+Bcrypt generates a new 16-byte salt for every password and stores it inside the hash string, which looks like $2a$10$<22-char salt><31-char hash>. Two users with the same password end up with different hashes, so precomputed rainbow tables don't help an attacker. We use a cost factor of 10 (2^10 key-expansion rounds), which slows hashing down on purpose and makes guessing passwords from a stolen database expensive. The cost is stored in the hash too, so we can raise it later without breaking existing accounts.
 
-2. Every hash has its own random salt. Bcrypt generates a new 16-byte salt for
-   each password and stores it inside the hash string, for example
-   $2a$10$<22-char salt><31-char hash>. Two users with the same password get
-   different hashes, so precomputed rainbow tables don't help an attacker.
+At login, the app looks up the username with a prepared statement and passes the typed password and the stored hash to passwordEncoder.matches. That method hashes the input again with the stored salt and cost and compares the result to the stored hash. A wrong username and a wrong password return the same error message.
 
-3. Hashing is deliberately slow. The cost factor is 10 (2^10 key-expansion
-   rounds), which makes guessing passwords from a stolen database expensive.
-   The cost is stored in the hash, so it can be raised later without breaking
-   existing accounts.
+A few other checks back this up. RegistrationController checks on the server that the password is at least 8 characters and matches the repeat field. Every SQL statement is a JDBC PreparedStatement with bound parameters, so nothing typed into the username or password field can inject SQL. The logged-in user lives in a session-scoped bean on the server. The session id is sent only in a cookie (server.servlet.session.tracking-modes = cookie), never in a URL, and a session expires after 30 idle minutes. AuthInterceptor redirects anyone who isn't logged in to the login page, except on the login and register pages and for static assets.
 
-4. Login never compares plain text. The app loads the row for the username with
-   a prepared statement, then calls passwordEncoder.matches(input, storedHash).
-   That re-hashes the input with the stored salt and cost and compares the two
-   results. Wrong usernames and wrong passwords get the same error message.
-
-5. Other measures:
-   - Passwords must be at least 8 characters, and the repeat field must match
-     (checked on the server in RegistrationController).
-   - Every SQL statement is a JDBC PreparedStatement with bound parameters, so
-     usernames and passwords can't inject SQL.
-   - The logged-in user is kept in a session-scoped bean on the server. The
-     session id travels only in a cookie (server.servlet.session.tracking-modes
-     = cookie), never in URLs, and sessions expire after 30 minutes idle.
-   - AuthInterceptor sends anyone who isn't logged in to the login page for
-     every page except login, register and static assets.
-
-The seeded demo users in data.sql use bcrypt hashes too ($2y$ prefix, cost 10).
-Their shared demo password is "password".
+The demo users seeded in data.sql have bcrypt hashes as well ($2y$ prefix, cost 10). They all share the password "password".
