@@ -13,8 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,36 +20,18 @@ import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * AI gift finder. Turns a plain-English request ("my dad likes fishing,
- * around $50") into catalog filters, then runs them against the product table.
- *
- * With GEMINI_API_KEY set, Google Gemini reads the request and picks
- * categories, keywords and a price range. Without a key, or if the call fails,
- * a built-in keyword parser does the same job so the page always works.
+ * AI gift finder. Google Gemini reads what the user said about the person
+ * ("my dad likes fishing, around $50") and turns it into catalog filters,
+ * which run against the product table; then Gemini curates the top picks from
+ * the matches with a short reason for each. The finder needs GEMINI_API_KEY:
+ * without it, or if Gemini can't be reached, it reports an error instead of
+ * guessing.
  */
 @Service
 public class FinderService {
-
-    private static final Set<String> STOPWORDS = Set.of(
-            "a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "my", "his", "her", "their", "who",
-            "is", "are", "was", "likes", "like", "loves", "love", "into", "always", "something", "gift", "gifts",
-            "present", "around", "under", "about", "max", "maximum", "budget", "less", "than", "over", "with",
-            "that", "this", "she", "he", "they", "them", "really", "very", "some", "any", "want", "wants",
-            "dad", "mom", "father", "mother", "sister", "brother", "friend", "friends", "wife", "husband",
-            "boyfriend", "girlfriend", "son", "daughter", "kid", "kids", "roommate", "roommates", "coworker",
-            "boss", "grandma", "grandpa", "aunt", "uncle", "cousin", "someone", "person", "enjoys", "fan",
-            "snob", "lover", "nice", "good", "cool", "fun", "new", "year", "old", "price", "dollars", "usd");
-
-    private static final Pattern RANGE = Pattern.compile("\\$?(\\d+(?:\\.\\d+)?)\\s*(?:-|to)\\s*\\$?(\\d+(?:\\.\\d+)?)");
-    private static final Pattern UNDER = Pattern.compile("(?:under|below|less than|max(?:imum)?|up to|no more than)\\s*\\$?(\\d+(?:\\.\\d+)?)");
-    private static final Pattern MAX_AFTER = Pattern.compile("\\$(\\d+(?:\\.\\d+)?)\\s*(?:max|or less|tops)");
-    private static final Pattern OVER = Pattern.compile("(?:over|above|at least|more than)\\s*\\$?(\\d+(?:\\.\\d+)?)");
-    private static final Pattern AROUND = Pattern.compile("(?:around|about|roughly|~)\\s*\\$?(\\d+(?:\\.\\d+)?)");
-    private static final Pattern DOLLAR = Pattern.compile("\\$(\\d+(?:\\.\\d+)?)");
 
     private final Db db;
     private final ProductService products;
@@ -63,7 +43,7 @@ public class FinderService {
     @Autowired
     public FinderService(Db db, ProductService products,
             @Value("${GEMINI_API_KEY:}") String apiKey,
-            @Value("${GEMINI_MODEL:gemini-2.5-flash}") String model) {
+            @Value("${GEMINI_MODEL:gemini-3.5-flash-lite}") String model) {
         this.db = db;
         this.products = products;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
@@ -79,16 +59,25 @@ public class FinderService {
         public String source;
     }
 
-    public Reading read(String request) throws SQLException {
-        List<Map<String, Object>> categories = products.categories();
-        if (!apiKey.isEmpty()) {
-            try {
-                return askGemini(request, categories);
-            } catch (Exception e) {
-                System.err.println("Gemini request failed, using the keyword parser: " + e.getMessage());
-            }
+    /** Thrown when the AI can't be used: no key, or Gemini didn't answer. */
+    public static class AiUnavailableException extends Exception {
+        public AiUnavailableException(String message, Throwable cause) {
+            super(message, cause);
         }
-        return parseLocally(request, categories);
+    }
+
+    public Reading read(String request) throws SQLException, AiUnavailableException {
+        requireKey();
+        List<Map<String, Object>> categories = products.categories();
+        try {
+            return askGemini(request, categories);
+        } catch (Exception e) {
+            throw new AiUnavailableException("Gemini couldn't read the request", e);
+        }
+    }
+
+    private void requireKey() throws AiUnavailableException {
+        if (apiKey.isEmpty()) throw new AiUnavailableException("GEMINI_API_KEY is not set", null);
     }
 
     /** Finds products for a reading: keywords + price, narrowed to the categories when that still leaves results. */
@@ -155,27 +144,11 @@ public class FinderService {
                 + "{\"categories\": [up to 3 names copied exactly from the list below],\n"
                 + " \"keywords\": [2 to 5 short product words likely to appear in product titles],\n"
                 + " \"minPrice\": number or null, \"maxPrice\": number or null}\n"
-                + "For \"around $X\" use roughly 0.7X to 1.3X. For \"under $X\" use 0 to X.\n\n"
+                + "For \"around $X\" use roughly 0.7X to 1.3X. For \"under $X\" use 0 to X.\n"
+                + "Respect stated preferences: leave out anything they say to avoid.\n\n"
                 + "Categories:\n" + names + "\nGift request: " + request;
 
-        ObjectNode body = json.createObjectNode();
-        ArrayNode contents = body.putArray("contents");
-        contents.addObject().putArray("parts").addObject().put("text", prompt);
-        body.putObject("generationConfig").put("responseMimeType", "application/json").put("temperature", 0.2);
-
-        HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"))
-                .timeout(Duration.ofSeconds(20))
-                .header("Content-Type", "application/json")
-                .header("x-goog-api-key", apiKey)
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
-                .build();
-        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() != 200) throw new IllegalStateException("HTTP " + res.statusCode());
-
-        String text = json.readTree(res.body()).path("candidates").path(0).path("content").path("parts").path(0)
-                .path("text").asText();
-        JsonNode answer = json.readTree(text);
+        JsonNode answer = callGemini(prompt);
 
         Reading r = new Reading();
         r.source = "Gemini (" + model + ")";
@@ -195,56 +168,81 @@ public class FinderService {
         return r;
     }
 
-    // ------------------------------------------------------ keyword parser
-
-    Reading parseLocally(String request, List<Map<String, Object>> categories) {
-        Reading r = new Reading();
-        r.source = "Built-in keyword parser";
-        String text = request.toLowerCase(Locale.ROOT);
-
-        Matcher m;
-        if ((m = RANGE.matcher(text)).find()) {
-            r.min = new BigDecimal(m.group(1));
-            r.max = new BigDecimal(m.group(2));
-        } else if ((m = UNDER.matcher(text)).find() || (m = MAX_AFTER.matcher(text)).find()) {
-            r.max = new BigDecimal(m.group(1));
-        } else if ((m = OVER.matcher(text)).find()) {
-            r.min = new BigDecimal(m.group(1));
-        } else if ((m = AROUND.matcher(text)).find() || (m = DOLLAR.matcher(text)).find()) {
-            BigDecimal x = new BigDecimal(m.group(1));
-            r.min = x.multiply(new BigDecimal("0.7")).setScale(0, java.math.RoundingMode.DOWN);
-            r.max = x.multiply(new BigDecimal("1.3")).setScale(0, java.math.RoundingMode.UP);
+    /**
+     * Gemini curates the top picks: given the request and the products the
+     * search found, it chooses up to six that fit best, in order, with a short
+     * reason for each. Only products from the search can be picked.
+     */
+    public List<Map<String, Object>> curate(String request, List<Map<String, Object>> products)
+            throws AiUnavailableException {
+        requireKey();
+        if (products.isEmpty()) return List.of();
+        StringBuilder list = new StringBuilder();
+        for (Map<String, Object> p : products) {
+            list.append(p.get("p_id")).append(" | ").append(p.get("p_name")).append(" | $").append(p.get("price"))
+                    .append(" | ").append(p.get("stars")).append(" stars | ").append(p.get("c_name")).append('\n');
         }
-
-        for (String word : text.replaceAll("\\$?\\d+(\\.\\d+)?", " ").split("[^a-z]+")) {
-            if (word.length() < 3 || STOPWORDS.contains(word) || r.keywords.contains(word)) continue;
-            r.keywords.add(word);
+        String prompt = "You are a thoughtful gift curator. Here is what someone told you about the person "
+                + "they're shopping for, and the products our catalog search found.\n"
+                + "Pick the 3 to 6 products that fit this person best, best first. Respect their preferences "
+                + "and budget, prefer well-rated items, and skip anything that doesn't really fit.\n"
+                + "Reply with JSON only, using this shape:\n"
+                + "{\"picks\": [{\"id\": \"product id copied exactly from the list\", "
+                + "\"reason\": \"one short, warm sentence (under 20 words) on why it suits them\"}]}\n\n"
+                + "What they told you:\n" + request + "\n\nProducts (id | name | price | rating | category):\n" + list;
+        try {
+            JsonNode answer = callGemini(prompt);
+            Map<String, Map<String, Object>> byId = new java.util.HashMap<>();
+            for (Map<String, Object> p : products) byId.put(p.get("p_id").toString(), p);
+            List<Map<String, Object>> picks = new ArrayList<>();
+            for (JsonNode n : answer.path("picks")) {
+                Map<String, Object> p = byId.remove(n.path("id").asText().trim());
+                if (p == null) continue;
+                String reason = n.path("reason").asText("").trim();
+                if (!reason.isEmpty()) p.put("reason", reason);
+                picks.add(p);
+                if (picks.size() == 6) break;
+            }
+            return picks;
+        } catch (Exception e) {
+            throw new AiUnavailableException("Gemini couldn't curate the picks", e);
         }
+    }
 
-        // A keyword picks a category only when it names it outright, allowing
-        // plurals ("toy" matches "Toys & Games"; "fishing" does not match "Fish").
-        for (String k : r.keywords) {
-            String singular = singular(k);
-            for (Map<String, Object> c : categories) {
-                if (r.categories.size() >= 3) break;
-                for (String part : c.get("c_name").toString().toLowerCase(Locale.ROOT).split("[^a-z]+")) {
-                    if (part.length() >= 3 && singular(part).equals(singular) && !r.categories.contains(c)) {
-                        r.categories.add(c);
-                        break;
-                    }
-                }
+    /**
+     * Sends one prompt to Gemini through the Interactions API and returns the
+     * JSON object in its answer. (New Gemini accounts can't use the older
+     * generateContent endpoint.)
+     */
+    private JsonNode callGemini(String prompt) throws Exception {
+        ObjectNode body = json.createObjectNode();
+        body.put("model", model);
+        body.put("input", prompt);
+
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/interactions"))
+                .timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json")
+                .header("x-goog-api-key", apiKey)
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+                .build();
+        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() != 200) throw new IllegalStateException("HTTP " + res.statusCode());
+
+        StringBuilder text = new StringBuilder();
+        for (JsonNode step : json.readTree(res.body()).path("steps")) {
+            if (!"model_output".equals(step.path("type").asText())) continue;
+            for (JsonNode part : step.path("content")) {
+                if ("text".equals(part.path("type").asText())) text.append(part.path("text").asText());
             }
         }
-        return r;
+        // The answer is asked for as JSON; take the object even if it comes in a code fence.
+        int start = text.indexOf("{"), end = text.lastIndexOf("}");
+        if (start < 0 || end < start) throw new IllegalStateException("no JSON in Gemini's answer");
+        return json.readTree(text.substring(start, end + 1));
     }
 
-    private static String singular(String w) {
-        if (w.endsWith("ies") && w.length() > 4) return w.substring(0, w.length() - 3) + "y";
-        if (w.endsWith("es") && w.length() > 4 && !w.endsWith("ses")) return w.substring(0, w.length() - 1);
-        if (w.endsWith("s") && !w.endsWith("ss") && w.length() > 3) return w.substring(0, w.length() - 1);
-        return w;
-    }
-
+    /** Trims common endings so "grilling" also finds "grill" and "grills". */
     private static String stem(String w) {
         if (w.endsWith("ies") && w.length() > 4) return w.substring(0, w.length() - 3) + "y";
         if (w.endsWith("ing") && w.length() > 5) return w.substring(0, w.length() - 3);
