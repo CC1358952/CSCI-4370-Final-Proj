@@ -209,9 +209,6 @@ insert into `exclude` (e_id, g_id, user_a, user_b, note) values
   (19, 10, 14, 38, 'They exchanged gifts recently and prefer different recipients.'),
   (20, 10, 2, 26, 'Please avoid a direct gift assignment between these two participants.');
 
--- please ensure that no on is assigned to themselves, that each person in a group is only assigned to give to one person
--- and that each person is assigned to receive from only one person. Also ensure that no one is assigned to give to someone
--- they are excluded from giving to.
 -- Group 1 Assignments
 insert into `pair` (pair_id, g_id, giver, receiver) values
   (1, 1, 10, 8),
