@@ -25,7 +25,7 @@ Caleb Cort
   - SQL Queries: Wrote and tested the SQL queries needed for features in queries.sql including the necessary complex queries with JOINS and aggregates
   - Query Rules: Created rules within queries to enforce the desired behaviors
   - Testing: Verified each query with multiple test cases from the actual dataset
-  - Video: Covered SQL queries, products page, claims feature, and list. Slpiced and edited the final video
+  - Video: Covered SQL queries, products page, claims feature, and list. Spliced and edited the final video
 
 Landon Plumlee
   - Project Brainstorming: Developing initial project outline and concept.
@@ -131,4 +131,5 @@ AI use disclosure
     - the frontend helped with Mustache templates, CSS and JavaScript and teaching for frontend
     - the Gemini gift finder integration and is also part of the project
     - used it for connecting the backend to the frontend
+    - caleb used Claude as a project management tool and validated writen SQL queries were correct. all queries were fully written by caleb
 
