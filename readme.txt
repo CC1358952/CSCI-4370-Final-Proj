@@ -20,7 +20,10 @@ Joshua Lumogdang
   - Video: [to be filled in upon completion]
 
 Caleb Cort
-  - [to be filled in by Caleb]
+  - SQL Queries: Wrote and tested the SQL queries needed for features in queries.sql including the necessary complex queries with JOINS and aggregates
+  - Query Rules: Created rules within queries to enforce the desired behaviors
+  - Testing: Verified each query with multiple test cases from the actual dataset
+  - Video: Covered SQL queries, products page, claims feature, and list. Slpiced and edited the final video
 
 Landon Plumlee
   - Project Brainstorming: Developing initial project outline and concept.
