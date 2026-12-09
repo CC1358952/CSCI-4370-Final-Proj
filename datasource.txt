@@ -2,9 +2,9 @@ Data source: "Amazon Products Dataset 2023 (1.4M Products)" on Kaggle
 Link: https://www.kaggle.com/datasets/asaniczka/amazon-products-dataset-2023-1-4m-products
 This dataset is used to populate the Product and Category tables in our database. 
 
-Note: In the ddl.sql file, the amazon_products_cleaned.csv and amazon_categories.csv files are drawn from the /var/lib/mysql-files folder in the Docker container.
+Note: In the data.sql file, the amazon_products_cleaned.csv and amazon_categories_cleaned.csv files are drawn from the /var/lib/mysql-files folder in the Docker container.
 Both files are required to be in the /var/lib/mysql-files folder in the Docker container before running in MySQL.
 
-The amazon_products_cleaned.csv file samples 100k rows from the original dataset, truncates the "Title" column to 255 characters to fit into the MySQL database, and converts the bestseller column to 1's/0's. These steps are ran in the Data Preprocessing Python file. The original amazon_products table is not in this repository because it is too large to store on GitHub, but the file is in the Kaggle link above.
+The amazon_products_cleaned.csv file samples 100k rows from the original dataset, truncates the "Title" column to 255 characters to fit into the MySQL database, and converts the bestseller column to 1's/0's. The amazon_categories_cleaned file cleans the trailing escape characters to be compatible with Mac/Linux. These steps are ran in the Data Preprocessing Python file. The original amazon_products table is not in this repository because it is too large to store on GitHub, but the file is in the Kaggle link above.
 
 The rest of the tables in the database are populated within the data.sql file. The sample data is realistic to how Sleigh List would be used in a real life scenario.

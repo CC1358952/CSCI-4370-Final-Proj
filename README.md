@@ -8,7 +8,7 @@ Spring Boot + JDBC + MySQL. CSCI 4370 term project.
 
 ```bash
 docker run -d --name sleighlist-mysql -e MYSQL_ROOT_PASSWORD=mysqlpass -p 33306:3306 mysql:8.4
-docker cp data/amazon_categories.csv sleighlist-mysql:/var/lib/mysql-files/
+docker cp data/amazon_categories_cleaned.csv sleighlist-mysql:/var/lib/mysql-files/
 docker cp data/amazon_products_cleaned.csv sleighlist-mysql:/var/lib/mysql-files/
 docker exec -i sleighlist-mysql mysql -uroot -pmysqlpass < ddl.sql
 docker exec -i sleighlist-mysql mysql -uroot -pmysqlpass < data.sql

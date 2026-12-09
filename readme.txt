@@ -32,8 +32,10 @@ Landon Plumlee
   - Video: [to be filled in upon completion]
 
 Jase
-  - [to be filled in by Jase]
-
+  - Data Preprocessing: Converted the Kaggle dataset into usable format for Windows and Mac/Linux MySQL.
+  - Database Insertion: Imported the cleaned Kaggle dataset and inserted realistic sample data into database.
+  - Data Source: Created datasource.txt and instructions for setting up the local database.
+  - Video: Discussed Kaggle data, preprocessing, and database setup instructions.
 
 What it does
   Sleigh List runs holiday gift exchanges. Members join a group with an invite code,
@@ -90,7 +92,7 @@ How to set up and run
          -p 33306:3306 mysql:8.4
 
   2. Copy the product CSVs to the folder MySQL can load files from:
-       docker cp data/amazon_categories.csv sleighlist-mysql:/var/lib/mysql-files/
+       docker cp data/amazon_categories_cleaned.csv sleighlist-mysql:/var/lib/mysql-files/
        docker cp data/amazon_products_cleaned.csv sleighlist-mysql:/var/lib/mysql-files/
 
   3. Create the schema, then load the data:

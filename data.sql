@@ -3,20 +3,19 @@
 -- Product and category rows come from the Kaggle Amazon Products Dataset 2023
 -- (see datasource.txt). Copy the two CSV files from the data/ folder into the
 -- Docker container's /var/lib/mysql-files/ folder first, for example:
---   docker cp data/amazon_categories.csv <container>:/var/lib/mysql-files/
+--   docker cp data/amazon_categories_cleaned.csv <container>:/var/lib/mysql-files/
 --   docker cp data/amazon_products_cleaned.csv <container>:/var/lib/mysql-files/
 
 use csx370_sleigh_list;
 
 -- Load the category data from csv file and populate category table
-load data infile '/var/lib/mysql-files/amazon_categories.csv'
+load data infile '/var/lib/mysql-files/amazon_categories_cleaned.csv'
 into table category
 fields terminated by ','
 optionally enclosed by '"'
 lines terminated by '\n'
 ignore 1 rows
-(c_id, @c_name)
-set c_name = trim(trailing '\r' from @c_name);
+(c_id, c_name);
 
 -- Same thing, but with the product table
 load data infile '/var/lib/mysql-files/amazon_products_cleaned.csv'
@@ -421,118 +420,137 @@ insert into `pair` (pair_id, g_id, giver, receiver) values
   (204, 10, 20, 2);
 
 insert into wishlist (w_id, w_name, wisher, g_id) values
-  (1, 'Family Gift Ideas', 1, 1),
-  (2, 'Family Gift Ideas', 2, 1),
-  (3, 'Family Gift Ideas', 3, 1),
-  (4, 'Family Gift Ideas', 4, 1),
-  (5, 'Family Gift Ideas', 5, 1),
-  (6, 'Family Gift Ideas', 6, 1),
-  (7, 'Family Gift Ideas', 7, 1),
-  (8, 'Family Gift Ideas', 8, 1),
-  (9, 'Family Gift Ideas', 9, 1),
-  (10, 'Family Gift Ideas', 10, 1),
-  (11, 'Team Holiday Picks', 2, 2),
-  (12, 'Team Holiday Picks', 3, 2),
-  (13, 'Team Holiday Picks', 4, 2),
-  (14, 'Team Holiday Picks', 5, 2),
-  (15, 'Team Holiday Picks', 6, 2),
-  (16, 'Team Holiday Picks', 7, 2),
-  (17, 'Team Holiday Picks', 8, 2),
-  (18, 'Team Holiday Picks', 9, 2),
-  (19, 'Team Holiday Picks', 10, 2),
-  (20, 'Team Holiday Picks', 11, 2),
-  (21, 'Team Holiday Picks', 12, 2),
-  (22, 'Team Holiday Picks', 13, 2),
-  (23, 'College Gift Ideas', 11, 3),
-  (24, 'College Gift Ideas', 12, 3),
-  (25, 'College Gift Ideas', 13, 3),
-  (26, 'College Gift Ideas', 14, 3),
-  (27, 'College Gift Ideas', 15, 3),
-  (28, 'College Gift Ideas', 16, 3),
-  (29, 'College Gift Ideas', 17, 3),
-  (30, 'College Gift Ideas', 18, 3),
-  (31, 'College Gift Ideas', 19, 3),
-  (32, 'College Gift Ideas', 20, 3),
-  (33, 'Neighborhood Picks', 16, 4),
-  (34, 'Neighborhood Picks', 17, 4),
-  (35, 'Neighborhood Picks', 18, 4),
-  (36, 'Neighborhood Picks', 19, 4),
-  (37, 'Neighborhood Picks', 20, 4),
-  (38, 'Neighborhood Picks', 21, 4),
-  (39, 'Neighborhood Picks', 22, 4),
-  (40, 'Neighborhood Picks', 23, 4),
-  (41, 'Neighborhood Picks', 24, 4),
-  (42, 'Neighborhood Picks', 25, 4),
-  (43, 'Neighborhood Picks', 26, 4),
-  (44, 'Neighborhood Picks', 27, 4),
-  (45, 'Book Club Wishlist', 21, 5),
-  (46, 'Book Club Wishlist', 22, 5),
-  (47, 'Book Club Wishlist', 23, 5),
-  (48, 'Book Club Wishlist', 24, 5),
-  (49, 'Book Club Wishlist', 25, 5),
-  (50, 'Book Club Wishlist', 26, 5),
-  (51, 'Book Club Wishlist', 27, 5),
-  (52, 'Book Club Wishlist', 28, 5),
-  (53, 'Book Club Wishlist', 29, 5),
-  (54, 'Book Club Wishlist', 30, 5),
-  (55, 'Game Night Ideas', 26, 6),
-  (56, 'Game Night Ideas', 27, 6),
-  (57, 'Game Night Ideas', 28, 6),
-  (58, 'Game Night Ideas', 29, 6),
-  (59, 'Game Night Ideas', 30, 6),
-  (60, 'Game Night Ideas', 31, 6),
-  (61, 'Game Night Ideas', 32, 6),
-  (62, 'Game Night Ideas', 33, 6),
-  (63, 'Game Night Ideas', 34, 6),
-  (64, 'Game Night Ideas', 35, 6),
-  (65, 'Craft Circle Picks', 31, 7),
-  (66, 'Craft Circle Picks', 32, 7),
-  (67, 'Craft Circle Picks', 33, 7),
-  (68, 'Craft Circle Picks', 34, 7),
-  (69, 'Craft Circle Picks', 35, 7),
-  (70, 'Craft Circle Picks', 36, 7),
-  (71, 'Craft Circle Picks', 37, 7),
-  (72, 'Craft Circle Picks', 38, 7),
-  (73, 'Craft Circle Picks', 39, 7),
-  (74, 'Craft Circle Picks', 40, 7),
-  (75, 'Running Club Ideas', 1, 8),
-  (76, 'Running Club Ideas', 5, 8),
-  (77, 'Running Club Ideas', 9, 8),
-  (78, 'Running Club Ideas', 14, 8),
-  (79, 'Running Club Ideas', 18, 8),
-  (80, 'Running Club Ideas', 22, 8),
-  (81, 'Running Club Ideas', 26, 8),
-  (82, 'Running Club Ideas', 30, 8),
-  (83, 'Running Club Ideas', 34, 8),
-  (84, 'Running Club Ideas', 38, 8),
-  (85, 'Pet Lovers Wishlist', 3, 9),
-  (86, 'Pet Lovers Wishlist', 7, 9),
-  (87, 'Pet Lovers Wishlist', 11, 9),
-  (88, 'Pet Lovers Wishlist', 15, 9),
-  (89, 'Pet Lovers Wishlist', 19, 9),
-  (90, 'Pet Lovers Wishlist', 23, 9),
-  (91, 'Pet Lovers Wishlist', 27, 9),
-  (92, 'Pet Lovers Wishlist', 31, 9),
-  (93, 'Pet Lovers Wishlist', 35, 9),
-  (94, 'Pet Lovers Wishlist', 39, 9),
-  (95, 'New Year Gift Ideas', 2, 10),
-  (96, 'New Year Gift Ideas', 8, 10),
-  (97, 'New Year Gift Ideas', 14, 10),
-  (98, 'New Year Gift Ideas', 20, 10),
-  (99, 'New Year Gift Ideas', 26, 10),
-  (100, 'New Year Gift Ideas', 32, 10);
+  -- chen family exchange
+  (1, 'Olivia''s Cozy Coffee Finds', 1, 1),
+  (2, 'Ethan''s Gaming Wishlist', 2, 1),
+  (3, 'Maya''s Craft Room Finds', 3, 1),
+  (4, 'Liam''s Trail Wishlist', 4, 1),
+  (5, 'Sofia''s Beauty List', 5, 1),
+  (6, 'Noah''s Kitchen Wish List', 6, 1),
+  (7, 'Ava''s Planner Supplies', 7, 1),
+  (8, 'Mason''s Smart Home Stuff', 8, 1),
+  (9, 'Isabella''s Travel Wishlist', 9, 1),
+  (10, 'Lucas''s Garage Upgrades', 10, 1),
+
+  -- product team holiday swap
+  (11, 'Ethan''s PC Setup Upgrades', 2, 2),
+  (12, 'Maya''s Weekend Craft Picks', 3, 2),
+  (13, 'Liam''s Hiking Wishlist', 4, 2),
+  (14, 'Sofia''s Style Wishlist', 5, 2),
+  (15, 'Noah''s Cooking List', 6, 2),
+  (16, 'Ava''s Journaling Finds', 7, 2),
+  (17, 'Mason''s Home Stuff', 8, 2),
+  (18, 'Isabella''s Travel List', 9, 2),
+  (19, 'Lucas''s Auto Materials', 10, 2),
+  (20, 'Mia''s Pet Enrichment Picks', 11, 2),
+  (21, 'Elijah''s Audio & Camera Gear', 12, 2),
+  (22, 'Charlotte''s Decor Wishlist', 13, 2),
+
+  -- college friends secret santa
+  (23, 'Mia''s Secret Santa List', 11, 3),
+  (24, 'Elijah''s Photography List', 12, 3),
+  (25, 'Charlotte''s Cozy Home Finds', 13, 3),
+  (26, 'James''s Training Wishlist', 14, 3),
+  (27, 'Amara''s Travel Wishlist', 15, 3),
+  (28, 'Benjamin''s Desk Setup Wants', 16, 3),
+  (29, 'Harper''s Sewing Supply Needs', 17, 3),
+  (30, 'Daniel''s Game Night Picks', 18, 3),
+  (31, 'Evelyn''s Pet & Home Stuff', 19, 3),
+  (32, 'Henry''s DIY Workshop Finds', 20, 3),
+
+  -- oakwood neighborhood swap
+  (33, 'Benjamin''s Workday Upgrades', 16, 4),
+  (34, 'Harper''s Textile Projects', 17, 4),
+  (35, 'Daniel''s Neighborhood Finds', 18, 4),
+  (36, 'Evelyn''s Cozy Pet List', 19, 4),
+  (37, 'Henry''s Home Fix-Up Picks', 20, 4),
+  (38, 'Grace''s Self-Care List', 21, 4),
+  (39, 'Jackson''s Cycling Wishlist', 22, 4),
+  (40, 'Zoe''s Jewelry Studio Finds', 23, 4),
+  (41, 'Samuel''s Camera Bag', 24, 4),
+  (42, 'Lily''s Baking Wishlist', 25, 4),
+  (43, 'Owen''s Neighborhood Wishlist', 26, 4),
+  (44, 'Nora''s Outdoor DIY Picks', 27, 4),
+
+  -- tuesday book club exchange
+  (45, 'Grace''s Skincare Shelf', 21, 5),
+  (46, 'Jackson''s Adventure Needs', 22, 5),
+  (47, 'Zoe''s Handmade Jewelry Picks', 23, 5),
+  (48, 'Samuel''s Photography List', 24, 5),
+  (49, 'Lily''s Baking Finds', 25, 5),
+  (50, 'Owen''s Garage Wishlist', 26, 5),
+  (51, 'Nora''s Home Project List', 27, 5),
+  (52, 'Gabriel''s Gaming Wishlist', 28, 5),
+  (53, 'Chloe''s Minimalist List', 29, 5),
+  (54, 'Leo''s Movie Night Setup', 30, 5),
+
+  -- friday game night swap
+  (55, 'Owen''s Motorcycle Upgrades', 26, 6),
+  (56, 'Nora''s DIY Workshop Picks', 27, 6),
+  (57, 'Gabriel''s Console Gaming Gear', 28, 6),
+  (58, 'Chloe''s Everyday Wishlist', 29, 6),
+  (59, 'Leo''s Home Theater Picks', 30, 6),
+  (60, 'Aria''s Learning & Play Finds', 31, 6),
+  (61, 'Caleb''s Fitness Tech Wants', 32, 6),
+  (62, 'Stella''s Seasonal Craft Ideas', 33, 6),
+  (63, 'Julian''s Smart Security Gear', 34, 6),
+  (64, 'Layla''s Fashion List', 35, 6),
+
+  -- craft circle gift exchange
+  (65, 'Aria''s Puzzle Picks', 31, 7),
+  (66, 'Caleb''s Fitness Tracker Gear', 32, 7),
+  (67, 'Stella''s Creative Home Finds', 33, 7),
+  (68, 'Julian''s Home Network Setup', 34, 7),
+  (69, 'Layla''s Style & Fragrance', 35, 7),
+  (70, 'Dylan''s Road Trip Wishlist', 36, 7),
+  (71, 'Priya''s Wellness List', 37, 7),
+  (72, 'Miles''s Gaming & Audio Gear', 38, 7),
+  (73, 'Ruby''s Pet & Craft Picks', 39, 7),
+  (74, 'Adrian''s Travel Accessories', 40, 7),
+
+  -- running club holiday swap
+  (75, 'Olivia''s Home Comfort Picks', 1, 8),
+  (76, 'Sofia''s Beauty & Style Finds', 5, 8),
+  (77, 'Isabella''s Running Club List', 9, 8),
+  (78, 'James''s Workout Wishlist', 14, 8),
+  (79, 'Daniel''s Game Wishlist', 18, 8),
+  (80, 'Jackson''s Cycling Wishlist', 22, 8),
+  (81, 'Owen''s Road & Garage Gear', 26, 8),
+  (82, 'Leo''s Movie Room Upgrades', 30, 8),
+  (83, 'Julian''s Connected Home Gear', 34, 8),
+  (84, 'Miles''s Gaming Setup Picks', 38, 8),
+
+  -- pet lovers gift exchange
+  (85, 'Maya''s Creative Pet Projects', 3, 9),
+  (86, 'Ava''s Organized Desk Finds', 7, 9),
+  (87, 'Mia''s Rescue Pet Wish List', 11, 9),
+  (88, 'Amara''s Travel Organization', 15, 9),
+  (89, 'Evelyn''s Pet Comfort List', 19, 9),
+  (90, 'Zoe''s Jewelry Making Kit', 23, 9),
+  (91, 'Nora''s Garden & DIY Picks', 27, 9),
+  (92, 'Aria''s Educational Toy Shelf', 31, 9),
+  (93, 'Layla''s Fragrance Wishlist', 35, 9),
+  (94, 'Ruby''s Creative Pet Needs', 39, 9),
+
+  -- new year friends exchange
+  (95, 'Ethan''s Gaming Upgrades', 2, 10),
+  (96, 'Mason''s Smart Home Wishlist', 8, 10),
+  (97, 'James''s NY Gear', 14, 10),
+  (98, 'Henry''s New Year Wish List', 20, 10),
+  (99, 'Owen''s Motorcycle Picks', 26, 10),
+  (100, 'Caleb''s New Year List', 32, 10);
 
 insert into wishlist (w_id, w_name, wisher, g_id) values
-  (101, 'New Year Gift Ideas', 38, 10),
-  (102, 'New Year Gift Ideas', 40, 10),
-  (103, 'Personal Gift Ideas', 1, null),
-  (104, 'Personal Gift Ideas', 5, null),
-  (105, 'Personal Gift Ideas', 12, null),
-  (106, 'Personal Gift Ideas', 17, null),
-  (107, 'Personal Gift Ideas', 24, null),
-  (108, 'Personal Gift Ideas', 28, null),
-  (109, 'Personal Gift Ideas', 33, null),
-  (110, 'Personal Gift Ideas', 39, null);
+  (101, 'Miles''s PC & Audio Upgrades', 38, 10),
+  (102, 'Adrian''s Commuter Wishlist', 40, 10),
+  (103, 'Olivia''s Coffee Wants', 1, null),
+  (104, 'Sofia''s Personal Style Stuff', 5, null),
+  (105, 'Elijah''s Wishlist', 12, null),
+  (106, 'Harper''s Sewing Project', 17, null),
+  (107, 'Samuel''s Photography Wishlist', 24, null),
+  (108, 'Gabriel''s Pop Wishlist', 28, null),
+  (109, 'Stella''s Seasonal Decor', 33, null),
+  (110, 'Ruby''s Pet Parent List', 39, null);
 
 -- PEOPLE NOTES
 -- Each user has a consistent interest profile reflected in product categories, item notes, and priorities.
