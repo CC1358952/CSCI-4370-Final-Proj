@@ -11,6 +11,7 @@
             <strong>{{priceText}}</strong>
             {{#isBestseller}}<span class="chip chip-gold">Bestseller</span>{{/isBestseller}}
         </p>
+        {{#reason}}<p class="pick-reason"><span aria-hidden="true">&#10022;</span>{{reason}}</p>{{/reason}}
         <p class="on-list small {{^onList}}is-off{{/onList}}" data-added-mark>&#10003; On <span data-added-list>{{targetList.w_name}}</span></p>
     </div>
     {{#hasLists}}

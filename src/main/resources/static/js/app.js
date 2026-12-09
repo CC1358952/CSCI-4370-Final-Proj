@@ -120,15 +120,50 @@
         });
     });
 
-    // Example prompts on the gift finder fill the textarea.
-    var finder = document.getElementById('finder-q');
-    document.querySelectorAll('[data-example]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            if (!finder) return;
-            finder.value = btn.getAttribute('data-example');
-            finder.focus();
+    // AI gift finder: examples fill every question; submitting shows the
+    // AI loading panel while the server asks Gemini and searches.
+    var finderForm = document.querySelector('[data-finder]');
+    if (finderForm) {
+        finderForm.querySelectorAll('.example').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                ['who', 'likes', 'prefs', 'budget'].forEach(function (name) {
+                    var field = finderForm.elements[name];
+                    if (field) field.value = btn.getAttribute('data-' + name) || '';
+                });
+                finderForm.elements.likes.focus();
+            });
         });
-    });
+
+        var loading = finderForm.querySelector('[data-ai-loading]');
+        var timer = null;
+        finderForm.addEventListener('submit', function () {
+            if (!loading) return;
+            var who = finderForm.elements.who.value.trim();
+            loading.querySelector('[data-ai-title]').textContent =
+                'Curating gifts for ' + (who ? who.charAt(0).toLowerCase() + who.slice(1) : 'them') + '…';
+            var steps = loading.querySelectorAll('[data-ai-step]');
+            var i = 0;
+            function show() {
+                steps.forEach(function (s, n) {
+                    s.classList.toggle('is-done', n < i);
+                    s.classList.toggle('is-active', n === i);
+                });
+            }
+            show();
+            timer = setInterval(function () { if (i < steps.length - 1) { i++; show(); } }, 1400);
+            loading.hidden = false;
+            var btn = finderForm.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        // Coming back with the Back button shows the form, not a frozen loader.
+        window.addEventListener('pageshow', function () {
+            if (timer) clearInterval(timer);
+            if (loading) loading.hidden = true;
+            var btn = finderForm.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = false;
+        });
+    }
 
     // Secret Santa reveal.
     document.querySelectorAll('[data-reveal]').forEach(function (box) {
