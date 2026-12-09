@@ -32,7 +32,7 @@ Landon Plumlee
   - prelim and db_design reports
   - Enforce Project Coherence and Consistency: Ensure proposed design changes don't break
     other parts of the design, and remain possible.
-  - Video: [to be filled in upon completion]
+  - Video: Go over prelim, db_design, and ddl.sql files.
 
 Jase
   - Data Preprocessing: Converted the Kaggle dataset into usable format for Windows and Mac/Linux MySQL.
